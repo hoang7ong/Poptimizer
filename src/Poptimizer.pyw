@@ -403,6 +403,7 @@ def selftest(path):
         assert os.path.exists(HTML) and os.path.exists(ICON), "ui.html / poptimizer.ico"
         from winapi import Win
         win = Win()
+        win.raise_self()                      # như app thật, để không bị chính bài thử làm nghẽn
         eng = Engine(win, tempfile.mkdtemp(), json.loads(json.dumps(DEFAULTS)), make_log(), me=("poptimizer.exe",))
         procs = win.snapshot()
         steps.append("doc=%s" % ("ok" if any(p.pid == win.pid for p in procs) and len(procs) > 20 else "SAI"))
@@ -412,7 +413,7 @@ def selftest(path):
         steps.append("duong-dan=%s" % ("ok" if os.path.exists(win.path(win.pid)) else "SAI"))
         steps.append("nguon=%s" % ("ok" if win.get_plan() else "khong"))
         burners = [subprocess.Popen(["powershell", "-NoProfile", "-Command", "$t=(Get-Date).AddSeconds(60); while((Get-Date) -lt $t){}"],
-                                    creationflags=0x08000000) for _ in range(win.cores)]
+                                    creationflags=0x08000020) for _ in range(win.cores)]      # ẩn cửa sổ, mức ưu tiên thường
         pids = {b.pid for b in burners}
 
         def base():
@@ -424,6 +425,8 @@ def selftest(path):
                 eng.tick(time.monotonic())
                 time.sleep(1)
             return test()
+        start = base()                        # GitHub chạy mọi thứ ở mức thấp: phải chắc là bắt đầu từ mức thường
+        steps.append("bat-dau=%s" % ("ok" if start == [8] * len(pids) else "SAI %s" % start))
         steps.append("ha=%s" % ("ok" if wait(lambda: any(b == 6 for b in base()), 30) else "SAI %s" % base()))
         t = time.process_time()
         for _ in range(20):
