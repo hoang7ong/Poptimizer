@@ -14,6 +14,8 @@ import uuid
 from collections import namedtuple
 from ctypes import POINTER, byref, c_int, c_long, c_uint32, c_size_t, c_uint64, c_ushort, c_void_p, c_wchar_p
 
+import hardware
+
 # cpu: đơn vị 100 ns · io: tổng byte đã đọc và ghi
 Proc = namedtuple("Proc", "pid create cpu name session base ram threads io", defaults=(0, 0))
 ROW = struct.Struct("<IIq16xqqqH6xQi4xQ8xII128xQQ")
@@ -21,6 +23,7 @@ ROW = struct.Struct("<IIq16xqqqH6xQi4xQ8xII128xQQ")
 IDLE, BELOW, NORMAL, ABOVE, HIGH = 0x40, 0x4000, 0x20, 0x8000, 0x80
 QUERY_SET = 0x1000 | 0x0200              # PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_SET_INFORMATION
 HIGH_PLAN = "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c"
+SAVER_PLAN = "a1841308-3541-4fab-bc81-f71556f20b4a"
 
 
 def parse(buf, base, names=None):
@@ -322,7 +325,27 @@ class Win:
         """Lúc máy đang nghẽn thì chính app này phải kịp chạy để gỡ."""
         self.k.SetPriorityClass(self.k.GetCurrentProcess(), ABOVE)
 
+    # ---------------------------------------------------------------- nói chuyện với bản phụ quyền Admin
+    def event(self, name, create):
+        fn = self.k.CreateEventW if create else self.k.OpenEventW
+        fn.restype = c_void_p
+        fn.argtypes = [c_void_p, c_int, c_int, c_wchar_p] if create else [c_uint32, c_int, c_wchar_p]
+        return fn(None, 1, 0, "Local\\" + name) if create else fn(0x100002, 0, "Local\\" + name)
+
+    def signal(self, h):
+        self.k.SetEvent.argtypes = [c_void_p]
+        self.k.SetEvent(h)
+
+    def wait(self, h, ms):
+        return self.k.WaitForSingleObject(h, ms) == 0
+
+    def close(self, h):
+        self.k.CloseHandle(h)
+
     # ---------------------------------------------------------------- chế độ nguồn
+    def on_battery(self):
+        return hardware.on_battery()
+
     def get_plan(self):
         p = c_void_p()
         if self.pw.PowerGetActiveScheme(None, byref(p)) != 0 or not p.value:

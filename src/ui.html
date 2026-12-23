@@ -35,6 +35,11 @@ h1{margin:0;font:600 24px/32px "Segoe UI Variable Display","Segoe UI",sans-serif
 .sw::after{content:"";position:absolute;left:3px;top:3px;width:12px;height:12px;border-radius:6px;background:var(--t2)}
 .sw[aria-checked=true]{background:var(--accent);border-color:var(--accent)}.sw[aria-checked=true]::after{left:23px;background:#000}
 .card{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--card);border-radius:8px}
+.modes{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:8px;flex:none}
+.modes button{position:relative;min-height:76px;padding:10px 12px;border:1px solid var(--edge);border-radius:6px;background:var(--card);text-align:left;display:grid;grid-template-columns:auto 1fr;gap:2px 8px;align-content:start;align-items:center}
+.modes button:hover{background:var(--hover)}.modes small{grid-column:1/3;font-size:12px;line-height:16px;color:var(--t2)}
+.modes [aria-checked=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}.modes [aria-checked=true] .ic{color:var(--accent)}
+.modes:has([aria-busy=true]) button:not([aria-busy=true]){opacity:.5}
 .charts{display:flex;gap:8px;height:148px;margin-bottom:8px;flex:none}
 .charts .card{padding:10px 14px 12px}.charts .card:last-child{flex:0 0 232px}
 .lg{display:flex;gap:18px;font-size:12px;line-height:16px;color:var(--t2);margin-bottom:8px;white-space:nowrap}
@@ -80,15 +85,25 @@ h1{margin:0;font:600 24px/32px "Segoe UI Variable Display","Segoe UI",sans-serif
 .mem{flex:none;padding:16px;margin-bottom:8px}
 .stack{display:flex;gap:2px;height:28px;border-radius:4px;overflow:hidden;margin-bottom:12px}.stack i{min-width:2px}
 .keys{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.keys span{display:block;font-size:12px;line-height:16px;color:var(--t2)}
-.keys i{display:inline-block;width:8px;height:8px;border-radius:4px;margin-right:6px}.keys b{font:600 18px/26px "Segoe UI Variable Display","Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
-.top{display:grid;grid-template-columns:150px 1fr 70px;gap:12px;align-items:center;height:26px}.top span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.keys i{display:inline-block;width:8px;height:8px;border-radius:4px;margin-right:6px}.keys small{display:block;margin-top:4px;font-size:12px;line-height:16px;color:var(--t2)}.keys b{font:600 18px/26px "Segoe UI Variable Display","Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+.top{display:grid;grid-template-columns:270px 1fr 70px;gap:12px;align-items:center;min-height:26px}.top small{display:block;font-size:12px;line-height:16px;color:var(--t2);margin-bottom:4px}
 .top div{height:6px;border-radius:3px;background:var(--ctl)}.top div i{display:block;height:100%;border-radius:3px;background:var(--accent)}
+.say{margin:0 0 14px;color:var(--t2)}.say b{display:block;font-weight:600;color:var(--t1)}
+.spec{display:grid;grid-template-columns:110px 1fr;gap:8px 16px;margin:0}.spec dt{color:var(--t2)}.spec dd{margin:0;user-select:text}.spec dd small{color:var(--t2);font-size:12px}
+.tip{display:flex;gap:10px;margin:12px 0 0;padding:10px 12px;border-radius:4px;background:var(--ctl)}.tip .ic{color:var(--accent);line-height:20px}
+.set.up{align-items:flex-start}.set .val{width:90px;flex:none;text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+input[type=range]{appearance:none;width:100%;height:20px;margin:6px 0 0;background:none}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--accent) var(--p,50%),var(--strong) var(--p,50%))}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:20px;height:20px;margin-top:-8px;border-radius:10px;background:var(--accent);border:5px solid #454545}
+input[type=range]:hover::-webkit-slider-thumb{border-width:4px}
+.acts{display:flex;gap:8px;margin-top:8px}
+.did{margin:0;padding:0;list-style:none;display:grid;gap:10px}.did li{display:grid;grid-template-columns:20px 1fr;gap:10px}.did .ic{color:var(--accent);line-height:20px}
 h2{margin:0 0 8px;font:600 14px/20px "Segoe UI Variable Text","Segoe UI",sans-serif}
 .ev{display:grid;grid-template-columns:76px 1fr;gap:12px;padding:9px 16px;border-bottom:1px solid var(--line)}.ev time{color:var(--t2);font-variant-numeric:tabular-nums}
 .veil{position:absolute;inset:0;z-index:40;background:#0000004d;display:flex;align-items:center;justify-content:center}
 .dlg{width:440px;border-radius:8px;background:var(--fly);box-shadow:0 32px 64px #0000005e,inset 0 0 0 1px #ffffff14;overflow:hidden}
 .dlg>div{padding:22px 24px}.dlg h3{margin:0 0 10px;font:600 20px/28px "Segoe UI Variable Display","Segoe UI",sans-serif}.dlg p{margin:0;color:var(--t2)}
-.dlg footer{display:flex;gap:8px;padding:20px 24px;background:#202020}.dlg footer .btn{flex:1}
+.dlg footer{display:flex;gap:8px;padding:20px 24px;background:#202020}.dlg footer .btn{flex:1}.dlg footer .btn:only-child{flex:0 0 50%;margin-left:auto}
 .pick{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin:14px 0 10px;max-height:190px;overflow-y:auto}
 .pick button{height:32px;border-radius:4px;border:1px solid var(--edge);background:var(--ctl);font-variant-numeric:tabular-nums}.pick button[aria-pressed=true]{background:var(--accent);color:#000}
 .quick{display:flex;gap:6px}
@@ -108,6 +123,7 @@ h2{margin:0 0 8px;font:600 14px/20px "Segoe UI Variable Text","Segoe UI",sans-se
   <nav>
     <button data-p="apps"><i class="ic">&#xE71D;</i><span data-t="apps"></span></button>
     <button data-p="mem"><i class="ic">&#xE950;</i><span data-t="memory"></span></button>
+    <button data-p="gpu"><i class="ic">&#xEC4A;</i><span>GPU</span></button>
     <button data-p="log"><i class="ic">&#xE81C;</i><span data-t="log"></span></button>
     <button data-p="set"><i class="ic">&#xE713;</i><span data-t="settings"></span></button>
   </nav>
@@ -115,8 +131,15 @@ h2{margin:0 0 8px;font:600 14px/20px "Segoe UI Variable Text","Segoe UI",sans-se
     <header>
       <div><h1 id="title"></h1><div id="sub"></div></div>
       <input class="find" id="find" spellcheck="false"><button class="combo" id="show" style="width:130px;flex:none"><span></span><i class="ic">&#xE70D;</i></button>
-      <button class="sw" id="on" role="switch" aria-checked="false" aria-labelledby="title"></button>
+      
     </header>
+    <div class="modes" role="radiogroup" id="modes">
+      <button role="radio" data-m="auto"><i class="ic">&#xE895;</i><span data-t="m_auto"></span><small data-t="m_autoS"></small></button>
+      <button role="radio" data-m="work"><i class="ic">&#xE821;</i><span data-t="m_work"></span><small data-t="m_workS"></small></button>
+      <button role="radio" data-m="game"><i class="ic">&#xE7FC;</i><span data-t="m_game"></span><small data-t="m_gameS"></small></button>
+      <button role="radio" data-m="idle"><i class="ic">&#xE708;</i><span data-t="m_idle"></span><small data-t="m_idleS"></small></button>
+      <button role="radio" data-m="off"><i class="ic">&#xE7E8;</i><span data-t="m_off"></span><small data-t="m_offS"></small></button>
+    </div>
     <div class="charts">
       <div class="card">
         <div class="lg"><span><i style="background:var(--accent)"></i>CPU <b id="v-cpu"></b></span><span><i style="background:var(--ram)"></i>RAM <b id="v-ram"></b></span><span><i style="background:var(--ok)"></i><span data-t="smooth"></span> <b id="v-smooth"></b></span><span class="end" id="v-when"></span></div>
@@ -132,12 +155,26 @@ h2{margin:0 0 8px;font:600 14px/20px "Segoe UI Variable Text","Segoe UI",sans-se
   <main id="p-mem" hidden>
     <header><div><h1 data-t="memory"></h1></div></header>
     <div class="scroll">
-      <div class="card mem"><div class="stack" id="stack"></div><div class="keys" id="keys"></div></div>
-      <div class="set"><i class="ic">&#xE74D;</i><div><span data-t="trimAll"></span></div><button class="btn" data-do="trim" data-t="clean"></button></div>
+      <div class="card mem"><p class="say" id="verdict"></p><div class="stack" id="stack"></div><div class="keys" id="keys"></div></div>
+      <div class="set"><i class="ic">&#xE74D;</i><div><span data-t="trimAll"></span><small data-t="trimAllS"></small></div><button class="btn" data-do="trim" data-t="clean"></button></div>
       <div class="set"><i class="ic">&#xE7B8;</i><div><span data-t="standbyDo"></span><small data-t="standbyDoS"></small></div><button class="btn" data-do="standby"><i class="ic">&#xEA18;</i><span data-t="clean"></span></button></div>
-      <div class="set"><i class="ic">&#xE74E;</i><div><span data-t="modifiedDo"></span></div><button class="btn" data-do="modified"><i class="ic">&#xEA18;</i><span data-t="write"></span></button></div>
-      <div class="set"><i class="ic">&#xE895;</i><div><span id="l-t" data-t="autotrim"></span></div><button class="sw" id="s-trim" role="switch" aria-labelledby="l-t"></button></div>
+      <div class="set"><i class="ic">&#xE74E;</i><div><span data-t="modifiedDo"></span><small data-t="modifiedDoS"></small></div><button class="btn" data-do="modified"><i class="ic">&#xEA18;</i><span data-t="write"></span></button></div>
+      <div class="set"><i class="ic">&#xE895;</i><div><span id="l-t" data-t="autotrim"></span><small data-t="autotrimS"></small></div><button class="sw" id="s-trim" role="switch" aria-labelledby="l-t"></button></div>
       <div class="card mem" style="margin:4px 0 0"><h2 data-t="topRam"></h2><div id="top"></div></div>
+    </div>
+  </main>
+  <main id="p-gpu" hidden>
+    <header><div><h1 data-t="tune"></h1></div></header>
+    <div class="scroll">
+      <div class="card mem"><h2 id="g-name"></h2><div class="keys" id="g-live" style="grid-template-columns:repeat(6,1fr)"></div></div>
+      <p class="say" id="g-why" style="padding:8px 0" hidden></p>
+      <div id="g-set">
+        <div class="set up" data-g="core"><i class="ic">&#xEC4A;</i><div><span id="g1" data-t="g_core"></span><small data-t="g_coreS"></small><input type="range" step="15" aria-labelledby="g1"></div><span class="val"></span></div>
+        <div class="set up" data-g="mem"><i class="ic">&#xE950;</i><div><span id="g2" data-t="g_mem"></span><small data-t="g_memS"></small><input type="range" step="50" aria-labelledby="g2"></div><span class="val"></span></div>
+        <div class="set up" data-g="power"><i class="ic">&#xE945;</i><div><span id="g3" data-t="g_power"></span><small data-t="g_powerS"></small><input type="range" step="5" aria-labelledby="g3"></div><span class="val"></span></div>
+        <div class="acts"><button class="btn go" id="g-try"><i class="ic">&#xEA18;</i><span data-t="g_try"></span></button><button class="btn" id="g-stock"><i class="ic">&#xEA18;</i><span data-t="g_stock"></span></button><button class="btn" id="g-last" data-t="g_last"></button></div>
+        <p class="say" style="margin:12px 0 0;font-size:12px;line-height:18px" data-t="g_note"></p>
+      </div>
     </div>
   </main>
   <main id="p-log" hidden>
@@ -146,16 +183,18 @@ h2{margin:0 0 8px;font:600 14px/20px "Segoe UI Variable Text","Segoe UI",sans-se
   </main>
   <main id="p-set" hidden>
     <header><div><h1 data-t="settings"></h1></div></header>
-    <div class="set"><i class="ic">&#xE945;</i><div><span id="l-p" data-t="plan"></span></div><button class="sw" id="s-plan" role="switch" aria-labelledby="l-p"></button></div>
-    <div class="set"><i class="ic">&#xE7E8;</i><div><span id="l-a" data-t="autostart"></span></div><button class="sw" id="s-auto" role="switch" aria-labelledby="l-a"></button></div>
-    <div class="set"><i class="ic">&#xE774;</i><div data-t="language"></div><button class="combo" id="s-lang"><span></span><i class="ic">&#xE70D;</i></button></div>
+    <div class="scroll">
+      <div class="set"><i class="ic">&#xE945;</i><div><span id="l-p" data-t="power"></span><small data-t="powerS"></small></div><button class="sw" id="s-power" role="switch" aria-labelledby="l-p"></button></div>
+      <div class="set"><i class="ic">&#xE7E8;</i><div><span id="l-a" data-t="autostart"></span><small data-t="autostartS"></small></div><button class="sw" id="s-auto" role="switch" aria-labelledby="l-a"></button></div>
+      <div class="set"><i class="ic">&#xE774;</i><div data-t="language"></div><button class="combo" id="s-lang"><span></span><i class="ic">&#xE70D;</i></button></div>
+      <div class="card mem" style="margin:4px 0 0"><h2 data-t="thisPc"></h2><dl class="spec" id="spec"></dl><div id="tips"></div></div>
+    </div>
   </main>
 </div>
 <script>
 const $=id=>document.getElementById(id);
 const TX={
-en:{settings:'Settings',apps:'Apps',minimize:'Minimize',hide:'Hide',app:'App',rule:'Rule',language:'Language',plan:'High performance while gaming',autostart:'Start with Windows',
-  watch:'Watching',paused:'Paused',gaming:'Gaming: {0}',eased:'Lowered: {0}',
+en:{settings:'Settings',apps:'Apps',minimize:'Minimize',hide:'Hide',app:'App',rule:'Rule',language:'Language',autostart:'Start with Windows',gaming:'Gaming: {0}',eased:'Lowered: {0}',
   auto:'Automatic',keep:'Leave alone',idle:'Lowest',low:'Low',high:'High',game:'Game',system:'Windows',
   isFull:'Full screen',closed:'Not running',empty:'Loading',none:'No results',
   memory:'Memory',log:'Activity',disk:'Disk',threads:'Threads',smooth:'Smoothness',ago:'{0} s ago',ncores:'{0} threads',find:'Search',mine:'My apps',all:'All',
@@ -165,13 +204,123 @@ en:{settings:'Settings',apps:'Apps',minimize:'Minimize',hide:'Hide',app:'App',ru
   endQ:'End {0}?',endS:'Unsaved work will be lost.',blockQ:'Block {0}?',blockS:'It will close every time it opens. Unsaved work will be lost.',
   freed:'{0} freed',wrote:'{0} written',freed0:'Nothing to free',failed:'Windows did not allow this',ended:'{0} ended',noWhere:'File not found',adminNo:'Needs administrator permission',
   inuse:'In use',modified:'Modified',standby:'Standby',free:'Free',
-  clean:'Free up',write:'Write',trimAll:'Background apps',standbyDo:'Standby',standbyDoS:'Only if a game stutters and Free is near 0',modifiedDo:'Modified',
+  clean:'Free up',write:'Write',trimAll:'Background apps',standbyDo:'Standby',modifiedDo:'Modified',
   autotrim:'Free up at 85% RAM',topRam:'Most RAM',noEvents:'Nothing yet',
   e_game_on:'{0} opened',e_game_off:'{0} closed',e_eased:'Lowered {0}',e_restored:'Restored {0}',e_denied:'Windows blocked changes to {0}',
-  e_blocked:'Blocked {0}',e_ended:'Ended {0}',e_plan_on:'High performance on',e_plan_off:'High performance off',e_trimmed:'Freed RAM from {0}',e_trimmed_all:'Freed RAM from background apps',
-  e_autotrim:'RAM at 85%, freed background apps',e_cleared_standby:'Cleared standby',e_cleared_modified:'Wrote modified to disk'},
-vi:{settings:'Cài đặt',apps:'Ứng dụng',minimize:'Thu nhỏ',hide:'Ẩn',app:'Ứng dụng',rule:'Quy tắc',language:'Ngôn ngữ',plan:'Hiệu năng cao khi chơi game',autostart:'Mở cùng Windows',
-  watch:'Đang canh máy',paused:'Đang tắt',gaming:'Đang chơi: {0}',eased:'Đang hạ: {0}',
+  e_blocked:'Blocked {0}',e_ended:'Ended {0}',e_trimmed:'Freed RAM from {0}',e_trimmed_all:'Freed RAM from background apps',
+  e_autotrim:'RAM at 85%, freed background apps',e_cleared_standby:'Cleared standby',e_cleared_modified:'Wrote modified to disk',
+  watch:'Processing',
+  paused:'Off',
+  scan:'Scanning your PC',
+  ok:'OK',
+  m_auto:'Auto',
+  m_autoS:'Working, or Gaming when a game opens',
+  m_work:'Working',
+  m_workS:'Keeps the app you are using smooth',
+  m_game:'Gaming',
+  m_gameS:'Holds background apps back for the game',
+  m_idle:'Idle',
+  m_idleS:'Saves power while you are away',
+  m_off:'Off',
+  m_offS:'Changes nothing',
+  d_done:'{0} mode is on',
+  d_game:'{0} is running. It is never touched.',
+  d_watch:'Watching {0} background apps. Heavy ones are lowered when the CPU passes {1}%.',
+  d_heavy:'Using the most CPU now: {0}',
+  d_keep:'Left alone: {0}',
+  d_idle:'{0} background apps switched to power saving',
+  p_keep:'Power mode stays as it is',
+  p_off:'Power mode stays as it is, as chosen in Settings',
+  p_saver:'Power mode set to Power saver',
+  p_high:'Power mode set to High performance',
+  p_split:'Power mode stays as it is, because this CPU needs it to put games on its large-cache cores',
+  p_battery:'On battery, so the power mode stays as it is',
+  p_none:'This PC does not have that power mode, so it stays as it is',
+  p_wait:'Power mode changes to High performance when a game opens',
+  r_ok:'RAM is {0}% full, no need to free any',
+  r_freed:'Freed {0} of RAM from background apps',
+  r_zero:'RAM is quite full, but background apps had none to give back',
+  autoS:'Lowered only while it slows the PC down',
+  keepS:'Poptimizer never changes it',
+  idleS:'Runs only when no other app needs the CPU',
+  lowS:'Always gives way to other apps and saves power',
+  highS:'Gets the CPU before other apps',
+  gameS:'Never touched. Opening it turns on Gaming.',
+  pickS:'Limit it to some of the CPU',
+  awakeS:'No sleep while it is running',
+  trimS:'Take back what it is not using',
+  blockS2:'Close it every time it opens',
+  v_ok:'You have enough RAM',
+  v_okS:'{0} is available. You do not need to free anything.',
+  v_low:'RAM is nearly full',
+  v_lowS:'Only {0} is available. Closing an app from the list below helps the most.',
+  inuseS:'Held by apps and Windows. Only closing apps frees much of it.',
+  modifiedS:'Changes waiting to be saved to disk. Windows does this by itself.',
+  standbyS:'Files kept ready so they open faster. Given up as soon as an app needs room.',
+  freeS:'Empty, doing nothing. Low is normal if Standby is high.',
+  trimAllS:'Takes back RAM they are not using. Skips games and the app you are in.',
+  standbyDoS:'Rarely needed. Try it if a game stutters while Free is near 0.',
+  modifiedDoS:'Saves those changes to disk now',
+  autotrimS:'Does the first item for you, at most every 5 minutes',
+  n_memory_compression:'Windows squeezes RAM here to make room',
+  n_vmmem:'A virtual machine, such as WSL or Docker',
+  n_dwm:'Draws the windows on your screen',
+  n_svchost:'Windows services',
+  power:'Let modes change the power mode',
+  powerS:'Gaming uses High performance, Idle uses Power saver. Yours comes back afterwards.',
+  autostartS:'Opens hidden next to the clock',
+  thisPc:'This PC',
+  h_cpu:'CPU',
+  h_gpu:'Graphics',
+  h_ram:'RAM',
+  h_board:'Motherboard',
+  h_disk:'Storage',
+  h_screen:'Screen',
+  h_os:'Windows',
+  h_cores:'{0} cores, {1} threads',
+  h_mix:'{0} fast + {1} efficient cores, {2} threads',
+  h_driver:'driver {0}',
+  h_none:'Could not read the hardware',
+  t_ram:'RAM runs at {0} MT/s but is rated for {1}. Turning on XMP or EXPO in the BIOS may fix that.',
+  t_stick:'Only one RAM stick. Two matching sticks are usually faster in games.',
+  t_hz:'The screen runs at {0} Hz but supports {1} Hz. Change it in Windows display settings.',
+  tune:'GPU tuning',
+  g_temp:'Temperature',
+  g_load:'Load',
+  g_clock:'Core',
+  g_vram:'Memory',
+  g_watt:'Power',
+  g_fan:'Fan',
+  g_core:'Core clock',
+  g_coreS:'Higher means more FPS. Go up 15 to 30 MHz at a time.',
+  g_mem:'Memory clock',
+  g_memS:'Helps at high resolutions. +1000 here is about +500 in Afterburner.',
+  g_power:'Power limit',
+  g_powerS:'Higher lets the card run fast for longer. Lower makes it cooler and quieter.',
+  g_try:'Try it',
+  g_stock:'Back to stock',
+  g_last:'Use last settings',
+  g_note:'After Try it you have {0} seconds to keep the change, or the card goes back by itself. Restarting the PC also clears it.',
+  g_keepQ:'Keep these settings?',
+  g_keepS:'Going back in {0} s. If the screen flickers or goes black, just wait.',
+  g_keep:'Keep',
+  g_undo:'Go back',
+  g_kept:'Settings kept',
+  g_back:'The card is back to how it was',
+  g_fail:'Not changed',
+  w_none:'No NVIDIA card found. AMD and Intel cards cannot be tuned here yet.',
+  w_old:'Update the NVIDIA driver to tune this card.',
+  w_locked:'This card does not allow tuning. That is common on laptops.',
+  e_mode_auto:'Mode: Auto',
+  e_mode_work:'Mode: Working',
+  e_mode_game:'Mode: Gaming',
+  e_mode_idle:'Mode: Idle',
+  e_mode_off:'Mode: Off',
+  e_plan_high:'Power mode: High performance',
+  e_plan_saver:'Power mode: Power saver',
+  e_plan_back:'Power mode back to yours',
+  e_gpu:'Changed GPU settings'},
+vi:{settings:'Cài đặt',apps:'Ứng dụng',minimize:'Thu nhỏ',hide:'Ẩn',app:'Ứng dụng',rule:'Quy tắc',language:'Ngôn ngữ',autostart:'Mở cùng Windows',gaming:'Đang chơi: {0}',eased:'Đang hạ: {0}',
   auto:'Tự động',keep:'Để yên',idle:'Thấp nhất',low:'Thấp',high:'Cao',game:'Game',system:'Windows',
   isFull:'Toàn màn hình',closed:'Chưa mở',empty:'Đang tải',none:'Không có kết quả',
   memory:'Bộ nhớ',log:'Nhật ký',disk:'Ổ đĩa',threads:'Luồng',smooth:'Độ mượt',ago:'{0} giây trước',ncores:'{0} luồng',find:'Tìm',mine:'Ứng dụng',all:'Tất cả',
@@ -181,11 +330,122 @@ vi:{settings:'Cài đặt',apps:'Ứng dụng',minimize:'Thu nhỏ',hide:'Ẩn',
   endQ:'Đóng {0}?',endS:'Phần chưa lưu sẽ mất.',blockQ:'Chặn {0}?',blockS:'Cứ mở là bị đóng. Phần chưa lưu sẽ mất.',
   freed:'Đã dọn {0}',wrote:'Đã ghi {0}',freed0:'Không còn gì để dọn',failed:'Windows không cho phép',ended:'Đã đóng {0}',noWhere:'Không tìm thấy file',adminNo:'Cần quyền quản trị',
   inuse:'Đang dùng',modified:'Chờ ghi',standby:'Nhớ sẵn',free:'Trống',
-  clean:'Dọn',write:'Ghi',trimAll:'Ứng dụng nền',standbyDo:'Nhớ sẵn',standbyDoS:'Chỉ dọn khi game khựng và Trống gần 0',modifiedDo:'Chờ ghi',
+  clean:'Dọn',write:'Ghi',trimAll:'Ứng dụng nền',standbyDo:'Nhớ sẵn',modifiedDo:'Chờ ghi',
   autotrim:'Tự dọn khi RAM đầy 85%',topRam:'Dùng nhiều RAM nhất',noEvents:'Chưa có gì',
   e_game_on:'Mở {0}',e_game_off:'Thoát {0}',e_eased:'Hạ {0}',e_restored:'Trả lại {0}',e_denied:'Windows không cho đổi {0}',
-  e_blocked:'Chặn {0}',e_ended:'Đóng {0}',e_plan_on:'Bật hiệu năng cao',e_plan_off:'Tắt hiệu năng cao',e_trimmed:'Dọn RAM của {0}',e_trimmed_all:'Dọn RAM ứng dụng nền',
-  e_autotrim:'RAM đầy 85%, dọn ứng dụng nền',e_cleared_standby:'Dọn vùng nhớ sẵn',e_cleared_modified:'Ghi vùng chờ ghi xuống ổ'}};
+  e_blocked:'Chặn {0}',e_ended:'Đóng {0}',e_trimmed:'Dọn RAM của {0}',e_trimmed_all:'Dọn RAM ứng dụng nền',
+  e_autotrim:'RAM đầy 85%, dọn ứng dụng nền',e_cleared_standby:'Dọn vùng nhớ sẵn',e_cleared_modified:'Ghi vùng chờ ghi xuống ổ',
+  watch:'Đang xử lý',
+  paused:'Đang tắt',
+  scan:'Đang quét máy',
+  ok:'OK',
+  m_auto:'Tự động',
+  m_autoS:'Làm việc, hoặc Chơi game khi mở game',
+  m_work:'Làm việc',
+  m_workS:'Giữ ứng dụng đang dùng luôn mượt',
+  m_game:'Chơi game',
+  m_gameS:'Ghìm ứng dụng nền để nhường game',
+  m_idle:'Treo máy',
+  m_idleS:'Đỡ tốn điện khi bạn đi vắng',
+  m_off:'Tắt',
+  m_offS:'Không can thiệp gì',
+  d_done:'Đã bật chế độ {0}',
+  d_game:'{0} đang chạy. App không bao giờ đụng vào nó.',
+  d_watch:'Canh {0} ứng dụng nền. CPU vượt {1}% thì hạ ứng dụng nào ngốn nhiều.',
+  d_heavy:'Đang ngốn CPU nhất: {0}',
+  d_keep:'Để yên: {0}',
+  d_idle:'Chuyển {0} ứng dụng nền sang tiết kiệm điện',
+  p_keep:'Giữ nguyên chế độ nguồn',
+  p_off:'Giữ nguyên chế độ nguồn, theo lựa chọn trong Cài đặt',
+  p_saver:'Chuyển nguồn sang Tiết kiệm điện',
+  p_high:'Chuyển nguồn sang Hiệu năng cao',
+  p_split:'Giữ nguyên chế độ nguồn, vì CPU này cần vậy để xếp game vào nhóm nhân có cache lớn',
+  p_battery:'Đang dùng pin nên giữ nguyên chế độ nguồn',
+  p_none:'Máy không có chế độ nguồn cần dùng nên giữ nguyên',
+  p_wait:'Khi mở game sẽ chuyển nguồn sang Hiệu năng cao',
+  r_ok:'RAM đầy {0}%, chưa cần dọn',
+  r_freed:'Dọn được {0} RAM của ứng dụng nền',
+  r_zero:'RAM khá đầy nhưng ứng dụng nền không còn gì để trả',
+  autoS:'Chỉ hạ khi nó đang làm máy chậm',
+  keepS:'App không bao giờ đổi nó',
+  idleS:'Chỉ chạy khi không ứng dụng nào cần CPU',
+  lowS:'Luôn nhường ứng dụng khác, đỡ tốn điện',
+  highS:'Được dùng CPU trước ứng dụng khác',
+  gameS:'Không đụng tới. Mở nó lên là sang chế độ Chơi game.',
+  pickS:'Chỉ cho dùng một phần CPU',
+  awakeS:'Máy không ngủ khi nó đang chạy',
+  trimS:'Lấy lại phần nó không dùng tới',
+  blockS2:'Cứ mở lên là đóng',
+  v_ok:'RAM còn thoải mái',
+  v_okS:'Còn dùng được {0}. Bạn không cần dọn gì cả.',
+  v_low:'RAM sắp đầy',
+  v_lowS:'Chỉ còn dùng được {0}. Đóng bớt ứng dụng trong danh sách bên dưới là hiệu quả nhất.',
+  inuseS:'Ứng dụng và Windows đang giữ. Muốn giảm nhiều thì phải đóng bớt ứng dụng.',
+  modifiedS:'Thay đổi đang chờ lưu xuống ổ đĩa. Windows tự làm việc này.',
+  standbyS:'File giữ sẵn để mở lại cho nhanh. Ứng dụng cần chỗ là nhường ngay.',
+  freeS:'Bỏ không, chưa ai dùng. Thấp cũng bình thường nếu Nhớ sẵn còn nhiều.',
+  trimAllS:'Lấy lại phần RAM chúng không dùng tới. Bỏ qua game và ứng dụng bạn đang mở.',
+  standbyDoS:'Hiếm khi cần. Thử khi game khựng mà Trống gần bằng 0.',
+  modifiedDoS:'Lưu các thay đổi đó xuống ổ đĩa ngay',
+  autotrimS:'Tự làm giúp mục đầu tiên, nhiều nhất 5 phút một lần',
+  n_memory_compression:'Chỗ Windows nén RAM lại cho đỡ chật',
+  n_vmmem:'Máy ảo, ví dụ WSL hoặc Docker',
+  n_dwm:'Vẽ các cửa sổ lên màn hình',
+  n_svchost:'Dịch vụ của Windows',
+  power:'Cho các chế độ đổi nguồn điện',
+  powerS:'Chơi game dùng Hiệu năng cao, Treo máy dùng Tiết kiệm điện. Xong thì trả lại như cũ.',
+  autostartS:'Mở ẩn ở cạnh đồng hồ',
+  thisPc:'Máy này',
+  h_cpu:'CPU',
+  h_gpu:'Card đồ hoạ',
+  h_ram:'RAM',
+  h_board:'Bo mạch chủ',
+  h_disk:'Ổ đĩa',
+  h_screen:'Màn hình',
+  h_os:'Windows',
+  h_cores:'{0} nhân, {1} luồng',
+  h_mix:'{0} nhân mạnh + {1} nhân tiết kiệm, {2} luồng',
+  h_driver:'driver {0}',
+  h_none:'Không đọc được phần cứng',
+  t_ram:'RAM đang chạy {0} MT/s trong khi loại này chạy được {1}. Bật XMP hoặc EXPO trong BIOS có thể khắc phục.',
+  t_stick:'Máy chỉ có một thanh RAM. Hai thanh giống nhau thường chơi game nhanh hơn.',
+  t_hz:'Màn hình đang chạy {0} Hz trong khi hỗ trợ {1} Hz. Đổi trong phần Màn hình của Windows.',
+  tune:'Ép xung GPU',
+  g_temp:'Nhiệt độ',
+  g_load:'Tải',
+  g_clock:'Nhân',
+  g_vram:'Bộ nhớ',
+  g_watt:'Điện',
+  g_fan:'Quạt',
+  g_core:'Xung nhân',
+  g_coreS:'Cao hơn thì thêm FPS. Mỗi lần tăng 15 đến 30 MHz thôi.',
+  g_mem:'Xung bộ nhớ',
+  g_memS:'Có ích ở độ phân giải cao. +1000 ở đây bằng khoảng +500 trong Afterburner.',
+  g_power:'Giới hạn điện',
+  g_powerS:'Tăng thì card giữ được xung cao lâu hơn. Giảm thì mát và êm hơn.',
+  g_try:'Chạy thử',
+  g_stock:'Về mặc định',
+  g_last:'Dùng lại lần trước',
+  g_note:'Bấm Chạy thử xong bạn có {0} giây để giữ, không thì card tự về như cũ. Khởi động lại máy cũng xoá hết.',
+  g_keepQ:'Giữ mức này?',
+  g_keepS:'Tự trả lại sau {0} giây. Màn hình nháy hoặc đen thì cứ chờ.',
+  g_keep:'Giữ',
+  g_undo:'Trả lại',
+  g_kept:'Đã giữ mức mới',
+  g_back:'Card đã về như cũ',
+  g_fail:'Chưa đổi gì',
+  w_none:'Không thấy card NVIDIA. Card AMD và Intel chưa chỉnh được ở đây.',
+  w_old:'Cập nhật driver NVIDIA để chỉnh được card này.',
+  w_locked:'Card này không cho chỉnh. Laptop thường như vậy.',
+  e_mode_auto:'Chế độ: Tự động',
+  e_mode_work:'Chế độ: Làm việc',
+  e_mode_game:'Chế độ: Chơi game',
+  e_mode_idle:'Chế độ: Treo máy',
+  e_mode_off:'Chế độ: Tắt',
+  e_plan_high:'Nguồn: Hiệu năng cao',
+  e_plan_saver:'Nguồn: Tiết kiệm điện',
+  e_plan_back:'Nguồn: trả lại như cũ',
+  e_gpu:'Đổi thiết lập GPU'}};
 let L='en',ST=null,C={},ready=false,PAGE='apps';
 const t=(k,...a)=>TX[L][k].replace(/\{(\d)\}/g,(_,i)=>a[i]);
 const PY=async(f,...a)=>{try{return await window.pywebview.api[f](...a)}catch(e){console.warn(f,e);return null}};
@@ -210,10 +470,10 @@ function menu(at,items,w){
   (fly.querySelector('.it.on')||fly.querySelector('.it')).focus({preventScroll:true,focusVisible:false});
 }
 let veil=null;const closeAsk=()=>{veil&&veil.remove();veil=null};
-function ask(title,body,go,put){
+function ask(title,body,go,put,quit,left){
   closeAsk();veil=make('div','veil');const d=make('div','dlg'),m=make('div'),f=make('footer');d.setAttribute('role','dialog');
-  m.append(make('h3','',title),...body);const ok=make('button','btn go',go),no=make('button','btn',t('cancel'));
-  ok.onclick=()=>{closeAsk();put()};no.onclick=closeAsk;f.append(ok,no);d.append(m,f);veil.append(d);document.body.append(veil);no.focus({focusVisible:false});return ok;
+  m.append(make('h3','',title),...body);const ok=make('button','btn go',go),no=make('button','btn',quit||t('cancel'));
+  ok.onclick=()=>{closeAsk();put&&put()};no.onclick=()=>{closeAsk();left&&left()};f.append(ok);if(put)f.append(no);d.append(m,f);veil.append(d);document.body.append(veil);(put?no:ok).focus({focusVisible:false});return ok;
 }
 let toastT=null;
 function toast(msg){let e=$('toast');if(!e){e=make('div');e.id='toast';e.setAttribute('role','status');document.body.append(e)}
@@ -221,29 +481,29 @@ function toast(msg){let e=$('toast');if(!e){e=make('div');e.id='toast';e.setAttr
 addEventListener('pointerdown',shut);addEventListener('blur',shut);
 addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('keydown',e=>{
-  if(e.key==='Escape'){fly?shut():closeAsk();return}
+  if(e.key==='Escape'){fly?shut():veil&&veil.querySelector('footer .btn:last-child').click();return}
   if(fly&&(e.key==='ArrowDown'||e.key==='ArrowUp')){e.preventDefault();const b=[...fly.querySelectorAll('.it')],i=b.indexOf(document.activeElement);
     b[(i+(e.key==='ArrowDown'?1:-1)+b.length)%b.length].focus()}
 });
 
 /* ---------------- công cụ cho từng app ---------------- */
 const act=async(f,...a)=>{const r=await PY(f,...a);refresh();return r};
-const rules=(at,a)=>menu(at,['auto','keep','idle','low','high','game'].map(k=>({n:t(k),on:a.kind===k,go:()=>act('set_rule',a.name,k)})),150);
+const rules=(at,a)=>menu(at,['auto','keep','idle','low','high','game'].map(k=>({n:t(k),s:t(k+'S'),on:a.kind===k,go:()=>act('set_rule',a.name,k)})),290);
 const said=b=>toast(b===null||b<0?t('failed'):b>1048576?t('freed',size(b)):t('freed0'));
 function tools(at,a){
   const nm=nice(a.name),game=a.kind==='game',sys=a.kind==='system',i=[];
   if(!a.fixed)i.push({n:t('prio')+': '+t(a.kind),ck:1,go:()=>rules(at,a)});
-  if(!sys&&!game)i.push({n:t('pick'),ck:1,on:a.cores.length>0,go:()=>pick(a)});
-  if(!sys)i.push({n:t('awake'),ck:1,on:a.awake,go:()=>act('set_flag',a.name,'awake',!a.awake)});
-  if(!sys&&!game)i.push({n:t('block'),ck:1,on:a.block,go:()=>a.block?act('set_flag',a.name,'block',false):
+  if(!sys&&!game)i.push({n:t('pick'),s:t('pickS'),ck:1,on:a.cores.length>0,go:()=>pick(a)});
+  if(!sys)i.push({n:t('awake'),s:t('awakeS'),ck:1,on:a.awake,go:()=>act('set_flag',a.name,'awake',!a.awake)});
+  if(!sys&&!game)i.push({n:t('block'),s:t('blockS2'),ck:1,on:a.block,go:()=>a.block?act('set_flag',a.name,'block',false):
     ask(t('blockQ',nm),[make('p','',t('blockS'))],t('block'),()=>act('set_flag',a.name,'block',true))});
   if(a.run){
     if(i.length)i.push(null);
-    if(!sys&&!game)i.push({n:t('trim'),ck:1,go:async()=>said(await act('trim',a.name))});
+    if(!sys&&!game)i.push({n:t('trim'),s:t('trimS'),ck:1,go:async()=>said(await act('trim',a.name))});
     i.push({n:t('where'),ck:1,go:async()=>{if(!await PY('locate',a.name))toast(t('noWhere'))}});
     if(!sys&&!game)i.push(null,{n:t('end'),ck:1,go:()=>ask(t('endQ',nm),[make('p','',t('endS'))],t('end'),async()=>toast(await act('end_app',a.name)?t('ended',nm):t('failed')))});
   }
-  if(i.length)menu(at,i,230);
+  if(i.length)menu(at,i,270);
 }
 function pick(a){
   const n=ST.ncores,on=new Set(a.cores.length?a.cores:[...Array(n).keys()]),g=make('div','pick'),q=make('div','quick'),h=Math.ceil(n/2);let ok;
@@ -292,7 +552,7 @@ function cell(r,a){                         // cột quy tắc: ô chọn, hoặ
   if(!a.fixed){const c=make('button','combo');c.innerHTML='<span></span><i class="ic">&#xE70D;</i>';c.onclick=()=>rules(c,r.a);box.append(c)}
 }
 function note(a){
-  const n=[];if(!a.run)n.push(t('closed'));if(a.state==='eased')n.push(t('stEased'));else if(a.state==='full'&&a.kind==='auto')n.push(t('isFull'));
+  const n=[];if(!a.run)n.push(t('closed'));if(a.state==='eased'||a.state==='low'&&a.kind==='auto')n.push(t('stEased'));else if(a.state==='full'&&a.kind==='auto')n.push(t('isFull'));
   if(a.cores.length)n.push(t('onCores',a.cores.length,ST.ncores));if(a.awake)n.push(t('isAwake'));if(a.block)n.push(t('isBlocked'));return n.join(' · ');
 }
 function table(s){
@@ -322,23 +582,84 @@ $('show').onclick=()=>menu($('show'),[false,true].map(v=>({n:t(v?'all':'mine'),o
 
 function draw(){
   const s=ST;if(!s)return;
-  $('on').setAttribute('aria-checked',s.enabled);
-  text($('title'),!s.enabled?t('paused'):s.game?t('gaming',nice(s.game)):t('watch'));
+  document.querySelectorAll('#modes [data-m]').forEach(b=>b.setAttribute('aria-checked',b.dataset.m===s.mode));
+  text($('title'),scanning?t('scan'):s.mode==='off'?t('paused'):s.game?t('gaming',nice(s.game)):t('watch'));
   const sub=s.error||(s.tamed.length?t('eased',s.tamed.map(nice).join(', ')):'');text($('sub'),sub);$('sub').hidden=!sub;
   if(PAGE!=='apps')return;
   graph();bars(s.cores);text($('v-cores'),t('ncores',s.ncores));
   if(!fly&&!veil)table(s);                  // đang mở menu thì đừng xáo bảng dưới tay người dùng
 }
 
+/* ---------------- chế độ: chọn xong thì quét một lượt rồi báo đã quyết định gì ---------------- */
+let scanning=false;
+const names=l=>l.map(nice).join(', ');
+function decided([k,...a]){
+  if(k==='d_game')return t(k,nice(a[0]));if(k==='d_heavy'||k==='d_keep')return t(k,names(a));
+  if(k==='r_freed')return a[0]>1048576?t(k,size(a[0])):t('r_zero');return t(k,...a);
+}
+document.querySelectorAll('#modes [data-m]').forEach(b=>b.onclick=async()=>{
+  if(scanning||!ready)return;const m=b.dataset.m;scanning=true;b.setAttribute('aria-busy','true');draw();
+  const did=await PY('set_mode',m);scanning=false;b.removeAttribute('aria-busy');await refresh();draw();
+  if(!did){toast(t('failed'));return}if(!did.length)return;
+  const u=make('ul','did');did.forEach(d=>{const l=make('li');l.append(make('i','ic','\uE73E'),make('span','',decided(d)));u.append(l)});ask(t('d_done',t('m_'+m)),[u],t('ok'));
+});
+
+/* ---------------- phần cứng ---------------- */
+let HW=null;
+function hardware(){
+  const h=HW,d=$('spec');if(!h){d.replaceChildren(make('dd','',t('h_none')));return}
+  const rows=[],gb=b=>b>=1e12?(b/1e12).toFixed(1).replace('.0','')+' TB':Math.round(b/1e9)+' GB',gib=b=>Math.round(b/1073741824)+' GB';
+  const add=(k,list)=>{if(!list.length)return;const e=make('dd');list.forEach(([a,b])=>{const l=make('div','',a);if(b)l.append(make('small','','  '+b));e.append(l)});rows.push(make('dt','',t(k)),e)};
+  const c=h.cpu,n=c.kinds.reduce((a,b)=>a+b,0);
+  if(c.name)add('h_cpu',[[c.name,c.kinds.length>1?t('h_mix',c.kinds[0],n-c.kinds[0],c.threads):n?t('h_cores',n,c.threads):'']]);
+  add('h_gpu',h.gpus.map(g=>[g.name,[g.vram?gib(g.vram):'',g.driver?t('h_driver',g.driver):''].filter(Boolean).join(', ')]));
+  const r=h.ram;add('h_ram',[[r.length?gib(r.reduce((a,x)=>a+x.size,0)):gib(h.total),r.length?[r.length+' × '+gib(r[0].size),r[0].type,r[0].speed?r[0].speed+' MT/s':''].filter(Boolean).join(', '):'']]);
+  if(h.board)add('h_board',[[h.board,h.bios?'BIOS '+h.bios:'']]);
+  add('h_disk',h.disks.map(x=>[x.name,[x.size?gb(x.size):'',x.kind].filter(Boolean).join(', ')]));
+  add('h_screen',h.screens.map(x=>[x.w+' × '+x.h,x.hz+' Hz']));if(h.os)add('h_os',[[h.os,'']]);
+  d.replaceChildren(...rows);
+  $('tips').replaceChildren(...h.tips.map(([k,...a])=>{const e=make('div','tip');e.append(make('i','ic','\uE82F'),make('span','',t(k,...a)));return e}));
+}
+
+/* ---------------- card đồ hoạ ---------------- */
+const GK=['core','mem','power'],gin=k=>document.querySelector('[data-g='+k+'] input');let G=null,gSet='';
+const gShow=k=>{const e=gin(k),v=+e.value;e.style.setProperty('--p',(v-e.min)*100/(e.max-e.min)+'%');
+  document.querySelector('[data-g='+k+'] .val').textContent=k==='power'?v+' W':(v>0?'+':'')+v+' MHz'};
+GK.forEach(k=>gin(k).oninput=()=>gShow(k));
+const gPut=o=>GK.forEach(k=>{if(o[k]!=null&&G.limits[k]){gin(k).value=o[k];gShow(k)}});
+function gpuPage(g){
+  if(!g)return;G=g;const w=g.why;
+  text($('g-name'),g.name||(HW&&HW.gpus.length?HW.gpus[0].name:'GPU'));$('g-set').hidden=!!w;$('g-why').hidden=!w;if(w)text($('g-why'),t('w_'+w));
+  const l=g.live||{},cells=[['g_temp',l.temp,' °C'],['g_load',l.load,'%'],['g_clock',l.core,' MHz'],['g_vram',l.mem,' MHz'],['g_watt',l.watt,' W'],['g_fan',l.fan,'%']].filter(c=>c[1]!=null);
+  $('g-live').replaceChildren(...cells.map(([k,v,u])=>{const d=make('div');d.append(make('span','',t(k)),make('b','',v+u));return d}));$('g-live').hidden=!cells.length;
+  if(w)return;
+  const key=JSON.stringify(g.limits);        // chỉ đặt lại thanh kéo khi card thật sự đổi, kẻo giật tay người đang kéo
+  if(key!==gSet){gSet=key;GK.forEach(k=>{const m=g.limits[k];document.querySelector('[data-g='+k+']').hidden=!m;if(!m)return;
+    const e=gin(k),st=+e.step;e.min=Math.ceil(m[1]/st)*st;e.max=Math.floor(m[2]/st)*st;e.value=m[0];gShow(k)})}
+  $('g-last').hidden=!GK.some(k=>g.saved[k]!=null&&g.limits[k]&&g.saved[k]!==g.limits[k][0]);
+}
+const gVals=()=>GK.map(k=>G.limits[k]?+gin(k).value:null),gBusy=v=>['g-try','g-stock','g-last'].forEach(i=>$(i).disabled=v);
+async function gEnd(keep,quiet){const ok=await PY('gpu_end',keep);gSet='';gBusy(false);toast(t(ok?'g_kept':'g_back'));refresh()}
+$('g-try').onclick=async()=>{
+  gBusy(true);if(!await PY('gpu_try',...gVals())){gBusy(false);toast(t('g_fail'));return}
+  let left=18,done=false;const p=make('p','',t('g_keepS',left));const end=k=>{if(done)return;done=true;clearInterval(tick);closeAsk();gEnd(k)};
+  const tick=setInterval(()=>{left--;p.textContent=t('g_keepS',Math.max(0,left));if(left<=0)end(false)},1000);
+  ask(t('g_keepQ'),[p],t('g_keep'),()=>end(true),t('g_undo'),()=>end(false));
+};
+$('g-stock').onclick=async()=>{const p=G.limits.power;gBusy(true);
+  if(await PY('gpu_try',G.limits.core?0:null,G.limits.mem?0:null,p?p[3]:null))await gEnd(true);else{gBusy(false);toast(t('g_fail'))}};
+$('g-last').onclick=()=>gPut(G.saved);
+
 /* ---------------- bộ nhớ, nhật ký ---------------- */
 const PART=[['inuse','var(--accent)'],['modified','var(--ram)'],['standby','color-mix(in srgb,var(--accent) 38%,#202020)'],['free','#ffffff1f']];
 function memory(m){
   if(!m)return;const st=$('stack'),ks=$('keys');
   if(st.children.length!==4){st.textContent=ks.textContent='';PART.forEach(([k,c])=>{const i=make('i');i.style.background=c;st.append(i);
-    const d=make('div'),l=make('span'),o=make('i');o.style.background=c;l.append(o,make('u'));l.lastChild.style.textDecoration='none';d.append(l,make('b'));ks.append(d)})}
-  PART.forEach(([k],i)=>{st.children[i].style.flex=m[k]+' 0 0';st.children[i].title=t(k)+' '+size(m[k]);text(ks.children[i].querySelector('u'),t(k));text(ks.children[i].querySelector('b'),size(m[k]))});
+    const d=make('div'),l=make('span'),o=make('i');o.style.background=c;l.append(o,make('u'));l.lastChild.style.textDecoration='none';d.append(l,make('b'),make('small'));ks.append(d)})}
+  const left=m.standby+m.free,low=left<m.total*.1,v=$('verdict');v.replaceChildren(make('b','',t(low?'v_low':'v_ok')),t(low?'v_lowS':'v_okS',size(left)));
+  PART.forEach(([k],i)=>{st.children[i].style.flex=m[k]+' 0 0';st.children[i].title=t(k)+' '+size(m[k]);text(ks.children[i].querySelector('u'),t(k));text(ks.children[i].querySelector('b'),size(m[k]));text(ks.children[i].querySelector('small'),t(k+'S'))});
   const max=m.top.length?m.top[0][1]:1;
-  $('top').replaceChildren(...m.top.map(([n,b])=>{const r=make('div','top'),d=make('div'),i=make('i');i.style.width=b*100/max+'%';d.append(i);r.append(make('span','',nice(n)),d,make('span','n',size(b)));return r}));
+  $('top').replaceChildren(...m.top.map(([n,b])=>{const r=make('div','top'),d=make('div'),i=make('i');i.style.width=b*100/max+'%';d.append(i);const nm=make('span','',nice(n)),why='n_'+nice(n).replace(/ /g,'_').replace('vmmemwsl','vmmem');if(TX[L][why])nm.append(make('small','',t(why)));r.append(nm,d,make('span','n',size(b)));return r}));
 }
 document.querySelectorAll('[data-do]').forEach(b=>b.onclick=async()=>{
   const k=b.dataset.do;b.disabled=true;const r=k==='trim'?await PY('trim'):await PY('clear_list',k);b.disabled=false;
@@ -359,13 +680,13 @@ async function refresh(){
   try{
     const s=await PY('get_status',SEQ);
     if(s){H=(s.seq<SEQ?[]:H).concat(s.hist).slice(-600);SEQ=s.seq;ST=s;draw()}
-    if(PAGE==='mem')memory(await PY('get_memory'));if(PAGE==='log')events(await PY('get_events'));
+    if(PAGE==='mem')memory(await PY('get_memory'));if(PAGE==='log')events(await PY('get_events'));if(PAGE==='gpu')gpuPage(await PY('gpu_status'));
   }finally{busy=false}
   clearTimeout(timer);if(!document.hidden)timer=setTimeout(refresh,document.hasFocus()?1000:5000);
 }
 function lang(){
   document.documentElement.lang=L;
-  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
+  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t,20));if(ready)hardware();
   document.querySelectorAll('[data-tt]').forEach(e=>e.title=t(e.dataset.tt));
   $('s-lang').querySelector('span').textContent={en:'English',vi:'Tiếng Việt'}[L];
   $('find').placeholder=t('find');$('find').setAttribute('aria-label',t('find'));$('show').firstChild.textContent=t(all?'all':'mine');rows.forEach(r=>r.lastChild.title=t('more'));draw();
@@ -375,15 +696,14 @@ async function fit(){for(let i=0;i<4&&!fitted;i++){fitted=await PY('fit',innerWi
 const sw=(id,get,put)=>{const e=$(id);e.setAttribute('aria-checked',!!get());e.onclick=async()=>{await put(!get());e.setAttribute('aria-checked',!!get())}};
 async function init(){
   C=await PY('get_config')||{};L=TX[C.lang]?C.lang:'en';if(C.accent)document.documentElement.style.setProperty('--accent',C.accent);
-  $('on').onclick=async()=>{if(!ST)return;await PY('set_option','enabled',!ST.enabled);ST.enabled=!ST.enabled;draw();setTimeout(refresh,1200)};
-  sw('s-plan',()=>C.plan,async v=>{C.plan=v;await PY('set_option','plan',v)});
+  sw('s-power',()=>C.power,async v=>{C.power=v;await PY('set_option','power',v)});
   sw('s-trim',()=>C.autotrim,async v=>{C.autotrim=v;await PY('set_option','autotrim',v)});
   sw('s-auto',()=>C.autostart,async v=>{C.autostart=await PY('set_autostart',v)});
   $('s-lang').onclick=()=>menu($('s-lang'),[['en','English'],['vi','Tiếng Việt']].map(([v,n])=>({n,on:v===L,go:()=>{L=v;PY('set_option','lang',v);lang()}})));
-  ready=true;lang();refresh();fit();
+  ready=true;lang();refresh();fit();HW=await PY('get_hardware');hardware();if(PAGE==='gpu')refresh();
 }
 function page(p){
-  shut();PAGE=p;['apps','mem','log','set'].forEach(k=>$('p-'+k).hidden=k!==p);
+  shut();PAGE=p;['apps','mem','gpu','log','set'].forEach(k=>$('p-'+k).hidden=k!==p);
   document.querySelectorAll('nav [data-p]').forEach(b=>b.dataset.p===p?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   draw();refresh();
 }

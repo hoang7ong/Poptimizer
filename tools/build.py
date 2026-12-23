@@ -81,6 +81,7 @@ def build_exe():
             "--add-data", os.path.join(ROOT, "src", "ui.html") + os.pathsep + ".",
             "--add-data", os.path.join(ROOT, "src", "poptimizer.ico") + os.pathsep + ".",
             "--collect-all", "webview", "--hidden-import", "engine", "--hidden-import", "winapi",
+            "--hidden-import", "hardware", "--hidden-import", "gpu",
             os.path.join("src", "Poptimizer.pyw")]) or not os.path.exists(EXE):
         raise Fail("Dong goi Poptimizer.exe that bai")
     return selftest()

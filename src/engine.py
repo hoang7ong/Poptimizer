@@ -16,7 +16,7 @@ import threading
 import time
 from collections import deque
 
-from winapi import ABOVE, BELOW, HIGH_PLAN, IDLE
+from winapi import ABOVE, BELOW, HIGH_PLAN, IDLE, SAVER_PLAN
 
 # Thành phần Windows và anti-cheat: không bao giờ đụng
 SYSTEM = set("""
@@ -39,6 +39,8 @@ rainbowsix.exe cod.exe eldenring.exe bg3.exe bg3_dx11.exe helldivers2.exe trove.
 KEEP = {"obs64.exe", "obs32.exe", "audiolink.exe", "discord.exe", "streamlabs obs.exe", "voicemeeter.exe",
         "voicemeeterpro.exe", "voicemeeter8.exe", "wavelink.exe", "nvcontainer.exe"}
 
+# auto: tự chuyển giữa work và game · idle: treo máy, mọi app nền tiết kiệm điện · off: không đụng gì
+MODES = ("auto", "work", "game", "idle", "off")
 KINDS = ("auto", "keep", "idle", "low", "high", "game")
 LEVEL = {"idle": (IDLE, True), "low": (BELOW, True), "high": (ABOVE, False)}      # (mức ưu tiên, tiết kiệm điện)
 KEPT = 600                               # số giây giữ lại cho biểu đồ
@@ -49,6 +51,7 @@ class Engine(threading.Thread):
     # (máy bận từ, app ăn từ bao nhiêu nhân): lúc thường và lúc chơi game
     NORMAL_AT, GAME_AT = (0.60, 0.80), (0.35, 0.40)
     HOT_S, COOL_S, HOLD_S = 2.0, 5.0, 8.0
+    GAME_TRIM_AT = 0.70                  # vào chế độ game mà RAM đầy hơn mức này thì thu bớt của app nền
     TRIM_AT, TRIM_EVERY_S, TRIM_MIN = 0.85, 300.0, 100 << 20
 
     def __init__(self, win, folder, cfg, log, me=()):
@@ -63,8 +66,9 @@ class Engine(threading.Thread):
         self.held = {}                   # pid → [create, như cũ, mức mới, eco, nhân, tên, tự động?]
         self.denied = set()              # tiến trình Windows không cho đổi (chạy quyền Admin)
         self.full = set()                # app từng phủ kín màn hình: coi như game, không đụng
-        self.plan = None                 # chế độ nguồn trước khi vào game
-        self.plan_failed = False
+        self.plan = self.plan_to = None  # chế độ nguồn trước khi app đổi, và chế độ app đã đổi sang
+        self.plan_failed = set()
+        self.split_cache = False         # xem hardware.py, "split"
         self.saved = ""
         self.usage, self.total, self.playing, self.helped = {}, 0.0, "", 0
         self.session = None
@@ -100,6 +104,26 @@ class Engine(threading.Thread):
         else:
             self.events.append([now, code, name, 1])
 
+    @property
+    def now(self):
+        """Chế độ đang thật sự áp dụng: work, game, idle hoặc off"""
+        m = self.cfg["mode"]
+        return m if m != "auto" else "game" if self.playing else "work"
+
+    def plan_for(self, now):
+        """→ (chế độ nguồn nên dùng, None là để nguyên; lý do)"""
+        if now not in ("game", "idle"):
+            return None, "p_keep"
+        if not self.cfg["power"]:
+            return None, "p_off"
+        if now == "idle":
+            return SAVER_PLAN, "p_saver"
+        if self.split_cache:
+            return None, "p_split"
+        if self.win.on_battery():
+            return None, "p_battery"
+        return HIGH_PLAN, "p_high"
+
     # ---------------------------------------------------------------- mỗi giây
     def tick(self, now):
         procs = self.win.snapshot()
@@ -133,10 +157,10 @@ class Engine(threading.Thread):
             self._usage(procs, cores, disk)
             self._core_load()
 
-            on = self.cfg["enabled"]
+            on = self.now != "off"
             self._block() if on else None
             self._reconcile(self._decide(mine, cores, front, now) if on else {}, by)
-            self._power(bool(game) and on and self.cfg["plan"])
+            self._power(self.plan_for(self.now)[0])
             running = {p.name for p in mine}
             awake = on and any(n in running for n in self.cfg["awake"])
             if awake != self.is_awake:
@@ -187,7 +211,9 @@ class Engine(threading.Thread):
 
     def _decide(self, mine, cores, front, now):
         """→ {pid: (mức ưu tiên, tiết kiệm điện, nhân được dùng)} cho những app cần khác bình thường"""
-        at = self.GAME_AT if self.playing else self.NORMAL_AT
+        mode = self.now
+        busy_at, cores_at = self.GAME_AT if mode == "game" else self.NORMAL_AT
+        at = busy_at, min(cores_at, 0.15 * self.win.cores)           # máy ít nhân thì một app nhỏ cũng đủ gây khựng
         want, alive = {}, set()
         for p in mine:
             k = self.kind(p.name)
@@ -196,10 +222,15 @@ class Engine(threading.Thread):
             (cls, eco), mask = LEVEL.get(k, (None, False)), self.mask(p.name)
             if k == "auto" and p.name != front and p.name not in self.full:
                 alive.add(p.pid)
-                if self._tame(p, cores.get(p.pid, 0.0), at, now):
+                if mode == "idle":
+                    if p.base == 8 or p.pid in self.held:            # app đã tự hạ mình thấp hơn thì để yên
+                        cls, eco = BELOW, True
+                elif self._tame(p, cores.get(p.pid, 0.0), at, now):
                     cls = BELOW
             if cls or mask:
                 want[p.pid] = (cls, eco, mask)
+        if mode == "idle":
+            alive = set()
         for d in (self.hot, self.cool, self.tamed):
             for pid in [x for x in d if x not in alive]:
                 del d[pid]
@@ -258,29 +289,39 @@ class Engine(threading.Thread):
         if auto:
             self.event("restored", name)
 
-    def _power(self, on):
-        if on and self.plan is None and not self.plan_failed:
-            old = self.win.get_plan()
-            if old and old != HIGH_PLAN:
-                self.plan = old
-                self._save()
-                if not self.win.set_plan(HIGH_PLAN):     # nhiều laptop không có chế độ này
-                    self.plan, self.plan_failed = None, True
-                    self.log.info("Máy này không có chế độ nguồn High performance")
-                else:
-                    self.event("plan_on")
-        elif not on and self.plan is not None:
-            if self.win.get_plan() == HIGH_PLAN:         # người dùng đã tự đổi thì để yên
-                self.win.set_plan(self.plan)
-                self.event("plan_off")
-            self.plan = None
-        if not on:
-            self.plan_failed = False
+    def _power(self, want):
+        """want: chế độ nguồn cần có, None là trả lại như cũ"""
+        if want is None:
+            self.plan_failed.clear()
+        if want in self.plan_failed:
+            want = None                  # máy này không có chế độ đó
+        if want == self.plan_to:
+            return
+        now = self.win.get_plan()
+        if self.plan_to and now != self.plan_to:         # người dùng đã tự đổi thì để yên
+            if want is None:
+                self.plan = self.plan_to = None
+            self._save()
+            return
+        if want is None:
+            self.win.set_plan(self.plan)
+            self.plan = self.plan_to = None
+            self.event("plan_back")
+        elif now and now != want:
+            before = self.plan, self.plan_to
+            self.plan, self.plan_to = self.plan or now, want
+            self._save()
+            if self.win.set_plan(want):
+                self.event("plan_high" if want == HIGH_PLAN else "plan_saver")
+            else:
+                self.plan, self.plan_to = before
+                self.plan_failed.add(want)
+                self.log.info("Máy này không có chế độ nguồn %s", want)
         self._save()
 
     # ---------------------------------------------------------------- nhật ký để lỡ bị tắt ngang
     def _save(self):
-        text = json.dumps({"plan": self.plan, "procs": [[pid, *h[:5]] for pid, h in sorted(self.held.items())]})
+        text = json.dumps({"plan": self.plan, "to": self.plan_to, "procs": [[pid, *h[:5]] for pid, h in sorted(self.held.items())]})
         if text == self.saved:
             return
         try:
@@ -298,7 +339,7 @@ class Engine(threading.Thread):
                 d = json.load(f)
             for pid, create, was, cls, eco, *mask in d.get("procs", []):
                 self.win.restore(pid, create, was, cls, eco, *mask)
-            if d.get("plan") and self.win.get_plan() == HIGH_PLAN:
+            if d.get("plan") and self.win.get_plan() == d.get("to", HIGH_PLAN):
                 self.win.set_plan(d["plan"])
             if d.get("procs") or d.get("plan"):
                 self.log.info("Đã trả lại %d app từ lần chạy trước", len(d.get("procs", [])))
@@ -313,7 +354,7 @@ class Engine(threading.Thread):
             for pid in list(self.held):
                 self._give_back(pid)
             self.tamed, self.hot, self.cool = {}, {}, {}
-            self._power(False)
+            self._power(None)
 
     # ---------------------------------------------------------------- người dùng bấm
     def trim(self, name=None):
@@ -336,6 +377,47 @@ class Engine(threading.Thread):
             hits = [self.win.kill(p.pid, p.create) for p in self.mine if p.name == name]
             self.event("ended" if hits and all(hits) else "denied", name)
             return bool(hits) and all(hits)
+
+    def decide(self, mode):
+        """Đổi chế độ, đo lại máy một lượt rồi báo đã quyết định gì. → [[mã, số liệu...], ...]"""
+        with self.lock:
+            self.cfg["mode"] = mode
+            self.event("mode_" + mode)
+            until = self.seq + 2
+        end = time.monotonic() + 6
+        while self.seq < until and time.monotonic() < end and not self.stop_flag.is_set():
+            time.sleep(0.1)
+        if mode == "off":
+            return []
+        used, size = self.win.memory()
+        freed = None
+        if self.now == "game" and used >= size * self.GAME_TRIM_AT:
+            self.trim()
+            time.sleep(0.5)
+            freed = max(0, used - self.win.memory()[0])
+            self.event("trimmed")
+        with self.lock:
+            now, out = self.now, []
+            if self.playing:
+                out.append(["d_game", self.playing])
+            back = {p.name for p in self.mine if self.kind(p.name) == "auto" and p.name != self.front and p.name not in self.full}
+            if now == "idle":
+                out.append(["d_idle", len({h[5] for h in self.held.values() if h[3]})])
+            else:
+                out.append(["d_watch", len(back), round((self.GAME_AT if now == "game" else self.NORMAL_AT)[0] * 100)])
+                heavy = sorted((n for n in back if n in self.usage and self.usage[n][0] >= 0.01), key=lambda n: -self.usage[n][0])
+                if heavy:
+                    out.append(["d_heavy", *heavy[:3]])
+            keep = sorted({p.name for p in self.mine if self.kind(p.name) == "keep"})
+            if keep:
+                out.append(["d_keep", *keep[:3]])
+            plan, why = self.plan_for(now)
+            out.append(["p_none"] if plan in self.plan_failed and plan else [why])
+            if mode == "auto" and now == "work" and self.plan_for("game")[0]:
+                out[-1] = ["p_wait"]
+            if now == "game":
+                out.append(["r_ok", round(used * 100 / size)] if freed is None else ["r_freed", freed])
+            return out
 
     def path(self, name):
         with self.lock:
@@ -394,7 +476,7 @@ class Engine(threading.Thread):
                     "awake": n in cfg["awake"], "block": n in cfg["block"]})
             used, size = self.win.memory()
             new = min(max(0, self.seq - since), len(self.hist)) if since <= self.seq else len(self.hist)
-            return {"enabled": cfg["enabled"], "cpu": round(self.total * 100), "ram": [used, size],
+            return {"mode": cfg["mode"], "now": self.now, "cpu": round(self.total * 100), "ram": [used, size],
                     "smooth": self.hist[-1][2] if self.hist else 100,
                     "tamed": sorted({h[5] for h in self.held.values() if h[6]}), "game": self.playing,
                     "helped": self.helped, "boost": self.plan is not None, "error": self.error, "apps": apps,

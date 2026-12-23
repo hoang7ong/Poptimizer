@@ -12,7 +12,9 @@ import sys
 import threading
 import time
 
-from engine import GAMES, KINDS, Engine
+import gpu
+import hardware
+from engine import GAMES, KINDS, MODES, Engine
 
 NAME = "Poptimizer"
 HERE = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
@@ -20,11 +22,12 @@ HTML, ICON = os.path.join(HERE, "ui.html"), os.path.join(HERE, "poptimizer.ico")
 DATA = os.path.join(os.environ.get("LOCALAPPDATA") or HERE, NAME) if getattr(sys, "frozen", False) \
     else HERE                                # chạy từ mã nguồn: để ngay cạnh, xoá thư mục là sạch
 CONFIG = os.path.join(DATA, "config.json")
-WIN_W, WIN_H = 1040, 660
+WIN_W, WIN_H = 1040, 720
 LOCK_PORT = 50568                            # giữ chỗ để không mở trùng; bản mở sau gõ cửa vào đây
 RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 # rules: app → mức · cores: app → các nhân được dùng · awake, block: danh sách app
-DEFAULTS = {"enabled": True, "plan": False, "autotrim": False, "rules": {}, "cores": {}, "awake": [], "block": [],
+# power: cho chế độ Gaming, Idle đổi chế độ nguồn · gpu: lần chỉnh card gần nhất đã bấm Giữ
+DEFAULTS = {"mode": "auto", "power": True, "autotrim": False, "rules": {}, "cores": {}, "awake": [], "block": [], "gpu": {},
             "lang": "en", "tray_tip": False}
 TRAY = {     # mở, thoát, câu báo lần đầu bấm X
     "en": ("Open Poptimizer", "Exit", "Poptimizer is still running here. Right-click the icon to exit."),
@@ -51,8 +54,13 @@ def load_config():
         for k, v in DEFAULTS.items():
             if type(saved.get(k)) is type(v):
                 cfg[k] = saved[k]
+        if saved.get("enabled") is False:            # cấu hình của bản cũ, hồi còn công tắc bật/tắt
+            cfg["mode"] = "off"
     except (OSError, ValueError, AttributeError):
         pass
+    if cfg["mode"] not in MODES:
+        cfg["mode"] = "auto"
+    cfg["gpu"] = {k: v for k, v in cfg["gpu"].items() if k in ("core", "mem", "power") and type(v) is int}
     cfg["rules"] = {str(n).lower(): k for n, k in cfg["rules"].items() if k in KINDS}
     cfg["cores"] = {str(n).lower(): [c for c in v if type(c) is int] for n, v in cfg["cores"].items() if type(v) is list}
     for k in ("awake", "block"):
@@ -139,6 +147,17 @@ class Api:
         self._engine = Engine(win, DATA, self._cfg, log, me=(os.path.basename(sys.executable), "poptimizer.exe"))
         self._window = self._tray = self._ask = None
         self._quitting = False
+        self._hw, self._hw_ready = None, threading.Event()
+        self._gpu = self._job = None
+        threading.Thread(target=self._scan, daemon=True).start()
+
+    def _scan(self):
+        try:
+            self._hw = hardware.scan(self._log)
+            self._engine.split_cache = self._hw["cpu"]["split"]
+        except Exception as e:                # noqa: BLE001
+            self._log.warning("Không quét được phần cứng: %r", e)
+        self._hw_ready.set()
 
     def _save(self):
         try:
@@ -150,7 +169,7 @@ class Api:
 
     # ---- giao diện gọi ----
     def get_config(self):
-        return {"lang": self._cfg["lang"], "plan": self._cfg["plan"], "autotrim": self._cfg["autotrim"],
+        return {"lang": self._cfg["lang"], "power": self._cfg["power"], "autotrim": self._cfg["autotrim"],
                 "autostart": is_autostart(), "accent": windows_accent()}
 
     def get_status(self, since=0):
@@ -160,11 +179,81 @@ class Api:
         with self._engine.lock:
             return [list(x) for x in reversed(self._engine.events)]
 
+    def get_hardware(self):
+        self._hw_ready.wait(10)
+        return self._hw and dict(self._hw, total=self._engine.win.memory()[1])
+
+    def set_mode(self, mode):
+        """→ danh sách việc app đã quyết định, xem Engine.decide"""
+        if mode not in MODES:
+            return None
+        self._hw_ready.wait(5)
+        done = self._engine.decide(mode)
+        with self._engine.lock:
+            self._save()
+        return done
+
+    # ---- card đồ hoạ ----
+    def gpu_status(self):
+        """{"why": "none"|"old"|"locked"} nếu không chỉnh được"""
+        try:
+            if self._gpu is None:
+                self._gpu = gpu.Gpu()
+            lim = self._gpu.limits()
+        except (OSError, gpu.GpuError):
+            self._gpu = None
+            return {"why": "none"}
+        out = {"name": self._gpu.name, "live": self._gpu.live(), "saved": self._cfg["gpu"], "limits": lim}
+        if not any(lim[k] for k in ("core", "mem", "power")):
+            out["why"] = "old" if lim.get("why") == 13 else "locked"
+        return out
+
+    def gpu_try(self, core, mem, power):
+        """Chỉnh thử. → True: đang thử, còn gpu.TRY_S giây để gọi gpu_end(True) · False: không chỉnh được"""
+        if self._job is not None:
+            return False
+        win, want = self._engine.win, [("x" if v is None else str(int(v))) for v in (core, mem, power)]
+        tag = "Poptimizer-%d-%d" % (os.getpid(), time.time())
+        ev = {k: win.event(tag + k, True) for k in ("on", "keep", "undo")}
+        job = self._job = {"code": None, "ev": ev, "want": dict(zip(("core", "mem", "power"), (core, mem, power)))}
+        script = "" if getattr(sys, "frozen", False) else '"%s" ' % os.path.abspath(__file__)
+
+        def go():
+            job["code"] = win.run_as_admin(sys.executable, script + "--gpu %s %s %s %s" % (*want, tag))
+        job["thread"] = threading.Thread(target=go, daemon=True)
+        job["thread"].start()
+        while job["thread"].is_alive():
+            if win.wait(ev["on"], 100):
+                return True
+        self._gpu_done()
+        return False
+
+    def gpu_end(self, keep):
+        """→ True nếu đã giữ, False nếu card đã về như cũ"""
+        job = self._job
+        if job is None:
+            return False
+        self._engine.win.signal(job["ev"]["keep" if keep else "undo"])
+        job["thread"].join(30)
+        kept = job["code"] == 0
+        self._gpu_done()
+        if kept:
+            with self._engine.lock:
+                self._cfg["gpu"] = {k: int(v) for k, v in job["want"].items() if v is not None}
+                self._save()
+            self._engine.event("gpu")
+        return kept
+
+    def _gpu_done(self):
+        job, self._job = self._job, None
+        for h in job["ev"].values():
+            self._engine.win.close(h)
+
     def get_memory(self):
         return self._engine.memory()
 
     def set_option(self, key, value):
-        if key in ("enabled", "plan", "autotrim", "lang") and type(value) is type(DEFAULTS[key]):
+        if key in ("power", "autotrim", "lang") and type(value) is type(DEFAULTS[key]):
             with self._engine.lock:
                 self._cfg[key] = value
                 self._save()
@@ -391,6 +480,20 @@ def style_window(win):
             u.SendMessageW(h, 0x80, which, icon)
 
 
+def gpu_guard(core, mem, power, tag):
+    """Bản phụ quyền Admin, xem Api.gpu_try. Chỉ nhận ba con số, và gpu.py ép chúng vào giới hạn của driver."""
+    from winapi import Win
+    win = Win()
+    ev = {k: win.event(tag + k, False) for k in ("on", "keep", "undo")}
+    if not all(ev.values()):
+        return 1                              # không nói chuyện được với app thì không chỉnh gì
+
+    def answer():
+        return "keep" if win.wait(ev["keep"], 200) else "undo" if win.wait(ev["undo"], 0) else None
+    want = {k: None if v == "x" else int(v) for k, v in (("core", core), ("mem", mem), ("power", power))}
+    return gpu.guard(gpu.Gpu(), want, lambda: win.signal(ev["on"]), answer)
+
+
 def selftest(path):
     """tools/build.py: trên Windows thật, cho vài tiến trình ăn hết CPU rồi xem app có hạ và trả lại không."""
     import subprocess
@@ -411,6 +514,18 @@ def selftest(path):
         ram = win.ram()
         steps.append("ram=%s" % ("ok" if ram["standby"] > 0 and ram["free"] > 0 and ram["limit"] > 0 else "SAI %s" % ram))
         steps.append("duong-dan=%s" % ("ok" if os.path.exists(win.path(win.pid)) else "SAI"))
+        hw = hardware.scan(make_log())
+        steps.append("phan-cung=%s" % ("ok" if hw["cpu"]["name"] and hw["cpu"]["kinds"] and hw["os"] else "SAI %s" % hw))
+        steps.append("ram-tung-thanh=%d card=%d o-dia=%d man-hinh=%d" % tuple(len(hw[x]) for x in ("ram", "gpus", "disks", "screens")))
+        try:
+            steps.append("nvidia=" + json.dumps(gpu.Gpu().limits()).replace(" ", ""))
+        except (OSError, gpu.GpuError) as e:
+            steps.append("nvidia=khong(%s)" % type(e).__name__)
+        ev = win.event("PoptimizerTest", True)
+        other = win.event("PoptimizerTest", False)
+        quiet = other and not win.wait(other, 0)
+        win.signal(ev)
+        steps.append("ban-phu=%s" % ("ok" if quiet and win.wait(other, 0) else "SAI"))
         steps.append("nguon=%s" % ("ok" if win.get_plan() else "khong"))
         burners = [subprocess.Popen(["powershell", "-NoProfile", "-Command", "$t=(Get-Date).AddSeconds(60); while((Get-Date) -lt $t){}"],
                                     creationflags=0x08000020) for _ in range(win.cores)]      # ẩn cửa sổ, mức ưu tiên thường
@@ -464,6 +579,8 @@ def main():
     if "--clear" in sys.argv:                 # bản phụ quyền Admin, xem Api.clear_list
         from winapi import Win
         sys.exit(0 if Win().clear_list(sys.argv[-1]) else 1)
+    if "--gpu" in sys.argv:
+        sys.exit(gpu_guard(*sys.argv[sys.argv.index("--gpu") + 1:][:4]))
     if "--quit" in sys.argv:
         sys.exit(quit_running())
     os.makedirs(DATA, exist_ok=True)
