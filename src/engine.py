@@ -16,7 +16,7 @@ import threading
 import time
 from collections import deque
 
-from winapi import ABOVE, BELOW, HIGH_PLAN, IDLE, SAVER_PLAN
+from winapi import ABOVE, BELOW, HIGH_PLAN, IDLE, NORMAL, SAVER_PLAN
 
 # Thành phần Windows và anti-cheat: không bao giờ đụng
 SYSTEM = set("""
@@ -38,6 +38,11 @@ rainbowsix.exe cod.exe eldenring.exe bg3.exe bg3_dx11.exe helldivers2.exe trove.
 # Hạ mấy app này là hỏng buổi stream hoặc rè tiếng: mặc định để yên, vẫn đổi được
 KEEP = {"obs64.exe", "obs32.exe", "audiolink.exe", "discord.exe", "streamlabs obs.exe", "voicemeeter.exe",
         "voicemeeterpro.exe", "voicemeeter8.exe", "wavelink.exe", "nvcontainer.exe"}
+# Trình mở game: Windows cho app con thừa hưởng mức ưu tiên thấp, nên hạ mấy app này là game mở từ đó chậm theo
+KEEP |= {"steam.exe", "steamwebhelper.exe", "epicgameslauncher.exe", "battle.net.exe", "eadesktop.exe", "ealauncher.exe",
+         "upc.exe", "ubisoftconnect.exe", "galaxyclient.exe", "rockstarlauncher.exe", "launcher.exe", "xboxpcapp.exe",
+         "xboxapp.exe", "garena.exe", "vnggames.exe", "minecraftlauncher.exe", "playnite.desktopapp.exe",
+         "playnite.fullscreenapp.exe", "wegame.exe", "faceit launcher.exe"}
 
 # auto: tự chuyển giữa work và game · idle: treo máy, mọi app nền tiết kiệm điện · off: không đụng gì
 MODES = ("auto", "work", "game", "idle", "off")
@@ -47,7 +52,7 @@ KEPT = 600                               # số giây giữ lại cho biểu đ�
 
 
 class Engine(threading.Thread):
-    TICK = 1.0
+    TICK, TICK_HIDDEN = 1.0, 2.0         # cửa sổ ẩn thì đo thưa đi một nửa
     # (máy bận từ, app ăn từ bao nhiêu nhân): lúc thường và lúc chơi game
     NORMAL_AT, GAME_AT = (0.60, 0.80), (0.35, 0.40)
     HOT_S, COOL_S, HOLD_S = 2.0, 5.0, 8.0
@@ -73,12 +78,14 @@ class Engine(threading.Thread):
         self.usage, self.total, self.playing, self.helped = {}, 0.0, "", 0
         self.session = None
         self.error = ""
-        self.mine, self.front = [], ""
+        self.mine, self.front, self.last = [], "", ""                # last: app dùng gần nhất, không kể app này và Windows
         self.hist, self.seq = deque(maxlen=KEPT), 0                  # (CPU, RAM, độ mượt, có đang hạ app nào)
         self.core_prev, self.cores = [], []
         self.lag = deque([0.0] * 5, maxlen=5)
         self.events = deque(maxlen=300)                              # [giờ, mã, app, số lần]
         self.is_awake, self.trimmed_at = False, -1e9
+        self.asked_at, self.ticks = -1e9, 0      # lần cuối giao diện hỏi số liệu; số lần đã đo
+        self.hidden, self.cost = None, None      # mốc bắt đầu chạy ngầm; % CPU cả máy mà app dùng khi chạy ngầm
 
     # ---------------------------------------------------------------- quy tắc
     def kind(self, name):
@@ -98,11 +105,16 @@ class Engine(threading.Thread):
         return m if 0 < m < (1 << self.win.cores) - 1 and self.win.cores <= 64 else None
 
     def event(self, code, name=""):
-        now, last = time.time(), self.events[-1] if self.events else None
-        if last and last[1] == code and last[2] == name and now - last[0] < 5:
-            last[3] += 1                 # nhiều tiến trình của cùng một app: gộp một dòng
-        else:
-            self.events.append([now, code, name, 1])
+        with self.lock:
+            now, last = time.time(), self.events[-1] if self.events else None
+            if last and last[1] == code and last[2] == name and now - last[0] < 5:
+                last[3] += 1             # nhiều tiến trình của cùng một app: gộp một dòng
+            else:
+                self.events.append([now, code, name, 1])
+
+    def in_use(self, name):
+        """App đang dùng, vừa dùng, hoặc từng phủ kín màn hình"""
+        return name in (self.front, self.last) or name in self.full
 
     @property
     def now(self):
@@ -137,6 +149,7 @@ class Engine(threading.Thread):
                     cores[p.pid] = max(0.0, (p.cpu - old[1]) / 1e7 / dt)
                     disk[p.pid] = max(0, p.io - old[2]) / dt
                     busy += cores[p.pid]
+            self._heirs(procs, prev)
             self.prev = {p.pid: (p.create, p.cpu, p.io) for p in procs}
             self.total = min(1.0, busy / self.win.cores)
             by = {p.pid: p for p in procs}
@@ -150,6 +163,8 @@ class Engine(threading.Thread):
                 self.full.add(front)
             mine = [p for p in procs if p.session == self.session and self.kind(p.name) != "system"]
             self.mine, self.front = mine, front
+            if front and self.kind(front) != "system":
+                self.last = front
             game = next((p.name for p in mine if self.kind(p.name) == "game"), "")
             if game != self.playing:
                 self.event("game_on", game) if game else self.event("game_off", self.playing)
@@ -172,9 +187,19 @@ class Engine(threading.Thread):
                 if self.trim():
                     self.event("autotrim")
             smooth = 1 - min(1.0, max(0.0, sum(self.lag) / len(self.lag) - 0.02) / 0.2)
-            self.hist.append((round(self.total * 100), round(used * 100 / size), round(smooth * 100),
-                              int(any(h[6] for h in self.held.values()))))
-            self.seq += 1
+            times = max(1, min(10, round(dt)))       # biểu đồ luôn là mỗi giây một điểm
+            self.hist.extend([(round(self.total * 100), round(used * 100 / size), round(smooth * 100),
+                               int(any(h[6] for h in self.held.values())))] * times)
+            self.seq += times
+            self.ticks += 1
+
+    def _heirs(self, procs, prev):
+        """App con mới mở thừa hưởng mức thấp từ app cha đang bị hạ: đưa về bình thường, rồi xét riêng như mọi app"""
+        for p in procs:
+            h = self.held.get(p.parent)
+            if h and prev and p.base in (4, 6) and h[2] in (BELOW, IDLE) and p.create > h[0] and p.pid not in self.held \
+                    and (p.pid not in prev or prev[p.pid][0] != p.create) and self.touchable(p.name):
+                self.win.restore(p.pid, p.create, [NORMAL, 0, 0, 0], h[2], False)
 
     def _usage(self, procs, cores, disk):
         """Gộp theo tên app, làm mượt để danh sách không nhảy loạn. → [CPU, RAM, đĩa, luồng, số tiến trình]"""
@@ -364,7 +389,7 @@ class Engine(threading.Thread):
             for p in self.mine:
                 k = self.kind(p.name)
                 ok = p.name == name and self.touchable(name) if name else (
-                    k in ("auto", "low", "idle") and p.name != self.front and p.name not in self.full
+                    k in ("auto", "low", "idle") and not self.in_use(p.name)
                     and p.ram >= self.TRIM_MIN)
                 done += bool(ok and self.win.trim(p.pid, p.create))
             return done
@@ -381,11 +406,11 @@ class Engine(threading.Thread):
     def decide(self, mode):
         """Đổi chế độ, đo lại máy một lượt rồi báo đã quyết định gì. → [[mã, số liệu...], ...]"""
         with self.lock:
-            self.cfg["mode"] = mode
+            self.cfg["mode"], self.asked_at = mode, time.monotonic()
             self.event("mode_" + mode)
-            until = self.seq + 2
+            until = self.ticks + 2
         end = time.monotonic() + 6
-        while self.seq < until and time.monotonic() < end and not self.stop_flag.is_set():
+        while self.ticks < until and time.monotonic() < end and not self.stop_flag.is_set():
             time.sleep(0.1)
         if mode == "off":
             return []
@@ -400,7 +425,7 @@ class Engine(threading.Thread):
             now, out = self.now, []
             if self.playing:
                 out.append(["d_game", self.playing])
-            back = {p.name for p in self.mine if self.kind(p.name) == "auto" and p.name != self.front and p.name not in self.full}
+            back = {p.name for p in self.mine if self.kind(p.name) == "auto" and not self.in_use(p.name)}
             if now == "idle":
                 out.append(["d_idle", len({h[5] for h in self.held.values() if h[3]})])
             else:
@@ -432,6 +457,22 @@ class Engine(threading.Thread):
             t = time.perf_counter()
             time.sleep(0.2)
             self.lag.append(time.perf_counter() - t - 0.2)
+            if not self.watched:
+                self.stop_flag.wait(self.TICK_HIDDEN - 0.2)
+
+    @property
+    def watched(self):
+        """Cửa sổ có đang mở không (giao diện hỏi số liệu ít nhất 5 giây một lần)"""
+        return time.monotonic() - self.asked_at < 7
+
+    def _weigh(self):
+        """App này tốn bao nhiêu CPU lúc chạy ngầm"""
+        if self.watched:
+            self.hidden = None
+        elif self.hidden is None:
+            self.hidden = time.process_time(), time.monotonic()
+        elif time.monotonic() - self.hidden[1] >= 30:
+            self.cost = 100 * (time.process_time() - self.hidden[0]) / (time.monotonic() - self.hidden[1]) / self.win.cores
 
     def run(self):
         self.recover()
@@ -444,7 +485,31 @@ class Engine(threading.Thread):
                 if str(e) != self.error:
                     self.error = str(e)
                     self.log.exception("Lỗi khi đo: %s", e)
-            self.stop_flag.wait(self.TICK)
+            self._weigh()
+            self.stop_flag.wait(self.TICK if self.watched else self.TICK_HIDDEN)
+
+    def plan_to_leave(self):
+        """Chế độ nguồn sẽ ở lại nếu người dùng thoát và giữ tối ưu"""
+        plan = self.plan_for("game" if self.cfg["mode"] == "auto" else self.now)[0]
+        return None if plan in self.plan_failed else plan
+
+    def leave(self):
+        """App sắp tắt hẳn nhưng người dùng muốn giữ tối ưu. Không còn ai canh nên hạ sẵn mọi app nền một nấc.
+        dang-doi.json vẫn ghi mức cũ: lần mở app sau sẽ trả lại hết."""
+        self.stop_flag.set()
+        if self.is_alive():
+            self.join(5)
+        with self.lock:
+            mode = self.cfg["mode"]
+            if mode in ("auto", "game"):
+                for p in self.mine:
+                    if (self.kind(p.name) == "auto" and p.pid not in self.held and p.base == 8
+                            and not self.in_use(p.name) and (p.pid, p.create) not in self.denied):
+                        was = self.win.apply(p.pid, p.create, BELOW, False, None)
+                        if was is not None:
+                            self.held[p.pid] = [p.create, was, BELOW, False, None, p.name, True]
+                self._power(self.plan_to_leave())
+            self._save()
 
     def close(self):
         self.stop_flag.set()
@@ -455,6 +520,7 @@ class Engine(threading.Thread):
     # ---------------------------------------------------------------- cho giao diện
     def status(self, since=0):
         """since: số thứ tự mẫu biểu đồ giao diện đã có, chỉ gửi phần mới."""
+        self.asked_at = time.monotonic()
         with self.lock:
             cfg, state = self.cfg, {}
             for h in self.held.values():
@@ -480,6 +546,7 @@ class Engine(threading.Thread):
                     "smooth": self.hist[-1][2] if self.hist else 100,
                     "tamed": sorted({h[5] for h in self.held.values() if h[6]}), "game": self.playing,
                     "helped": self.helped, "boost": self.plan is not None, "error": self.error, "apps": apps,
+                    "cost": None if self.cost is None else round(self.cost, 2),
                     "ncores": self.win.cores, "cores": self.cores, "seq": self.seq,
                     "hist": list(self.hist)[len(self.hist) - new:]}
 

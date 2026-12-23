@@ -50,6 +50,7 @@ procedure CurStepChanged(CurStep: TSetupStep);
 var R: Integer;
 begin
   if CurStep = ssInstall then begin
+    Exec(ExpandConstant('{app}\Poptimizer.exe'), '--quit', '', SW_HIDE, ewWaitUntilTerminated, R);
     Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM Poptimizer.exe', '', SW_HIDE, ewWaitUntilTerminated, R);
     Sleep(800);
   end;
@@ -59,6 +60,7 @@ procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var R: Integer;
 begin
   if CurUninstallStep = usUninstall then begin
+    Exec(ExpandConstant('{app}\Poptimizer.exe'), '--quit', '', SW_HIDE, ewWaitUntilTerminated, R);
     Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM Poptimizer.exe', '', SW_HIDE, ewWaitUntilTerminated, R);
     Exec(ExpandConstant('{app}\Poptimizer.exe'), '--restore', '', SW_HIDE, ewWaitUntilTerminated, R);
     RegDeleteValue(HKEY_CURRENT_USER, 'Software\Microsoft\Windows\CurrentVersion\Run', 'Poptimizer');

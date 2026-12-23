@@ -17,8 +17,8 @@ from ctypes import POINTER, byref, c_int, c_long, c_uint32, c_size_t, c_uint64, 
 import hardware
 
 # cpu: đơn vị 100 ns · io: tổng byte đã đọc và ghi
-Proc = namedtuple("Proc", "pid create cpu name session base ram threads io", defaults=(0, 0))
-ROW = struct.Struct("<IIq16xqqqH6xQi4xQ8xII128xQQ")
+Proc = namedtuple("Proc", "pid create cpu name session base ram threads io parent", defaults=(0, 0, 0))
+ROW = struct.Struct("<IIq16xqqqH6xQi4xQQII128xQQ")
 
 IDLE, BELOW, NORMAL, ABOVE, HIGH = 0x40, 0x4000, 0x20, 0x8000, 0x80
 QUERY_SET = 0x1000 | 0x0200              # PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_SET_INFORMATION
@@ -31,12 +31,12 @@ def parse(buf, base, names=None):
     names: nhớ tên đã giải mã, vì tên của một tiến trình không bao giờ đổi."""
     out, at, names, keep = [], 0, {} if names is None else names, {}
     while True:
-        nxt, threads, ram, create, user, kernel, size, ptr, prio, pid, _, session, rd, wr = ROW.unpack_from(buf, at)
+        nxt, threads, ram, create, user, kernel, size, ptr, prio, pid, parent, _, session, rd, wr = ROW.unpack_from(buf, at)
         name = names.get((pid, create))
         if name is None:
             name = bytes(buf[ptr - base:ptr - base + size]).decode("utf-16-le", "replace").lower() if ptr and size else ""
         keep[pid, create] = name
-        out.append(Proc(pid, create, user + kernel, name, session, prio, ram, threads, rd + wr))
+        out.append(Proc(pid, create, user + kernel, name, session, prio, ram, threads, rd + wr, parent))
         if not nxt:
             names.clear()
             names.update(keep)
@@ -305,8 +305,8 @@ class Win:
         self.nt.NtSetSystemInformation.restype = c_uint32
         return self.nt.NtSetSystemInformation(80, byref(cmd), 4) == 0
 
-    def run_as_admin(self, exe, params):
-        """→ mã thoát, hoặc None nếu người dùng bấm No"""
+    def run_as_admin(self, exe, params, ms=60000):
+        """→ mã thoát, hoặc None nếu người dùng bấm No. ms: chờ tối đa, 0xFFFFFFFF là tới khi xong"""
         s = RUNAS(verb="runas", file=exe, params=params, show=0, mask=0x140)      # NOCLOSEPROCESS | NOASYNC
         s.size = ctypes.sizeof(s)
         sh = ctypes.WinDLL("shell32")
@@ -314,7 +314,7 @@ class Win:
         if not sh.ShellExecuteExW(byref(s)) or not s.proc:
             return None
         try:
-            self.k.WaitForSingleObject(s.proc, 60000)
+            self.k.WaitForSingleObject(s.proc, ms)
             code = c_uint32()
             self.k.GetExitCodeProcess(s.proc, byref(code))
             return code.value
@@ -339,8 +339,71 @@ class Win:
     def wait(self, h, ms):
         return self.k.WaitForSingleObject(h, ms) == 0
 
-    def close(self, h):
-        self.k.CloseHandle(h)
+    def clear(self, h):
+        self.k.ResetEvent.argtypes = [c_void_p]
+        self.k.ResetEvent(h)
+
+    def process(self, pid):
+        """Để biết một tiến trình còn chạy không: wait() trả True khi nó đã tắt"""
+        return self.k.OpenProcess(0x100000, 0, pid)
+
+    # ---------------------------------------------------------------- quyền đọc số khung hình (nhóm Performance Log Users)
+    def _accounts(self):
+        a, n = ctypes.WinDLL("advapi32", use_last_error=True), ctypes.WinDLL("netapi32")
+        a.ConvertStringSidToSidW.argtypes = [c_wchar_p, POINTER(c_void_p)]
+        a.ConvertSidToStringSidW.argtypes = [c_void_p, POINTER(c_void_p)]
+        a.LookupAccountSidW.argtypes = [c_wchar_p, c_void_p, c_wchar_p, POINTER(c_uint32), c_wchar_p, POINTER(c_uint32), POINTER(c_int)]
+        a.EqualSid.argtypes = [c_void_p, c_void_p]
+        a.OpenProcessToken.argtypes = [c_void_p, c_uint32, POINTER(c_void_p)]
+        a.GetTokenInformation.argtypes = [c_void_p, c_int, c_void_p, c_uint32, POINTER(c_uint32)]
+        n.NetLocalGroupAddMembers.argtypes = [c_wchar_p, c_wchar_p, c_uint32, c_void_p, c_uint32]
+        n.NetLocalGroupGetMembers.argtypes = [c_wchar_p, c_wchar_p, c_uint32, POINTER(c_void_p), c_uint32, POINTER(c_uint32),
+                                              POINTER(c_uint32), c_void_p]
+        n.NetApiBufferFree.argtypes = [c_void_p]
+        return a, n
+
+    def my_sid(self):
+        a, _ = self._accounts()
+        token, need, text = c_void_p(), c_uint32(), c_void_p()
+        if not a.OpenProcessToken(self.k.GetCurrentProcess(), 8, byref(token)):
+            raise ctypes.WinError(ctypes.get_last_error())
+        try:
+            buf = ctypes.create_string_buffer(256)
+            if not a.GetTokenInformation(token, 1, buf, 256, byref(need)) \
+                    or not a.ConvertSidToStringSidW(c_void_p.from_buffer(buf), byref(text)):
+                raise ctypes.WinError(ctypes.get_last_error())
+            sid = ctypes.wstring_at(text.value)
+            self.k.LocalFree(text)
+            return sid
+        finally:
+            self.k.CloseHandle(token)
+
+    def fps_group(self, sid, add=False):
+        """→ 0 tài khoản đã ở trong nhóm · -1 chưa có · số khác: mã lỗi Windows. add: thêm vào, cần Admin"""
+        a, n = self._accounts()
+        group, user = c_void_p(), c_void_p()
+        if not a.ConvertStringSidToSidW("S-1-5-32-559", byref(group)) or not a.ConvertStringSidToSidW(sid, byref(user)):
+            return ctypes.get_last_error() or 1
+        try:
+            name, domain, use = ctypes.create_unicode_buffer(256), ctypes.create_unicode_buffer(256), c_int()
+            if not a.LookupAccountSidW(None, group, name, byref(c_uint32(256)), domain, byref(c_uint32(256)), byref(use)):
+                return ctypes.get_last_error() or 1      # tên nhóm khác nhau tuỳ ngôn ngữ Windows nên phải hỏi
+            if add:
+                code = n.NetLocalGroupAddMembers(None, name.value, 0, byref(user), 1)
+                if code not in (0, 1378):                # 1378: đã ở trong nhóm từ trước
+                    return code
+            ptr, got, total = c_void_p(), c_uint32(), c_uint32()
+            code = n.NetLocalGroupGetMembers(None, name.value, 0, byref(ptr), 0xFFFFFFFF, byref(got), byref(total), None)
+            if code:
+                return code
+            try:
+                members = ctypes.cast(ptr, POINTER(c_void_p))
+                return 0 if any(a.EqualSid(members[i], user) for i in range(got.value)) else -1
+            finally:
+                n.NetApiBufferFree(ptr)
+        finally:
+            self.k.LocalFree(group)
+            self.k.LocalFree(user)
 
     # ---------------------------------------------------------------- chế độ nguồn
     def on_battery(self):

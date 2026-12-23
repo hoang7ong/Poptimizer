@@ -1,134 +1,118 @@
 # -*- coding: utf-8 -*-
 """
-gpu.py — xem và chỉnh card NVIDIA qua NVML, thư viện chính thức nằm sẵn trong driver NVIDIA.
+gpu.py — quy tắc ép xung an toàn, dùng chung cho mọi hãng. Nói chuyện với card: cards.py
 
-Không cài driver riêng. Xem thì không cần Admin; chỉnh thì cần, nên việc chỉnh chạy ở một bản phụ (guard).
-Bản phụ tự trả lại như cũ nếu sau TRY_S giây không có ai bấm Giữ: màn hình đơ hay đen cũng tự về được.
-Khởi động lại máy là mọi chỉnh sửa mất hết.
+Xem thì không cần Admin; chỉnh thì cần, nên việc chỉnh chạy ở một tiến trình phụ (guard).
+Tiến trình phụ ở lại canh suốt lúc card đang được chỉnh và tự trả lại khi: quá nóng, driver lỗi, app chính
+tắt hoặc treo, người dùng không xác nhận. Chỉ khi người dùng chọn "Thoát và giữ tối ưu" thì mức đã qua
+kiểm tra mới ở lại sau khi app tắt, và chỉ với card chắc chắn xoá nó khi khởi động lại máy.
 """
 
-import ctypes
-import os
-from ctypes import byref, c_int, c_uint, c_void_p
+import time
 
-CORE, MEM = 0, 2                         # loại xung theo NVML
-CAP = {CORE: (-200, 200), MEM: (-500, 1500)}      # hẹp hơn mức driver cho phép, để khó lỡ tay
-TRY_S = 20
+from cards import CARDS, KEYS, GpuError, clamp, open_card      # noqa: F401 — nơi khác gọi qua gpu.
 
-
-class GpuError(Exception):
-    """code: mã lỗi NVML. 3 không hỗ trợ · 4 thiếu quyền · 13 driver quá cũ"""
-
-    def __init__(self, code):
-        super().__init__("NVML %d" % code)
-        self.code = code
+SILENT_S, TRIAL_S = 10, 90               # đang thử: app im quá lâu, hoặc thử quá lâu, thì trả lại
+REFUSED, UNDONE, HOT, LOST, LEFT = 2, 3, 4, 5, 6      # mã thoát của guard
 
 
-class OFFSET(ctypes.Structure):          # nvmlClockOffset_v1_t
-    _fields_ = [("version", c_uint), ("type", c_int), ("pstate", c_int), ("now", c_int), ("min", c_int), ("max", c_int)]
+def now_set(lim):
+    return {k: lim[k][0] for k in KEYS if lim[k]}
 
 
-class LOAD(ctypes.Structure):
-    _fields_ = [("gpu", c_uint), ("mem", c_uint)]
+def stock_of(lim):
+    return {k: lim[k][3] if k == "power" else 0 for k in KEYS if lim[k]}
 
 
-def _library():
-    return ctypes.CDLL(os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "nvml.dll"))
+def presets(lim, card):
+    """Cấu hình sẵn cho card này. Không cấu hình nào tăng điện: chỉ tăng xung ở cùng mức điện, nên nhiệt gần như không đổi."""
+    out, stock = [{"id": "stock", **stock_of(lim)}], stock_of(lim)
+    if lim["power"]:
+        quiet = card.quiet(lim["power"])
+        if quiet < lim["power"][3]:
+            out.append({"id": "quiet", **stock, "power": quiet})
+    if lim["core"]:
+        for name, (core, mem) in card.BOOST.items():
+            p = {"id": name, **stock, "core": min(core, lim["core"][2])}
+            if lim["mem"]:
+                p["mem"] = min(mem, lim["mem"][2])
+            out.append(p)
+    return out
 
 
-class Gpu:
-    def __init__(self):
-        self.d = _library()              # không có card NVIDIA: OSError
-        self.dev = c_void_p()
-        self._do("nvmlInit_v2")
-        self._do("nvmlDeviceGetHandleByIndex_v2", c_uint(0), byref(self.dev))
-        name = ctypes.create_string_buffer(96)
-        self._do("nvmlDeviceGetName", self.dev, name, c_uint(96))
-        self.name = name.value.decode("utf-8", "replace")
+def touched(lim):
+    """Card có đang bị phần mềm khác chỉnh không (hỏi khi app này không chỉnh gì)"""
+    now, stock = now_set(lim), stock_of(lim)
+    return any(abs(now[k] - stock[k]) > (5 if k == "power" and lim["unit"] == "W" else 0) for k in now)
 
-    def _do(self, name, *args):
-        fn = getattr(self.d, name, None)
-        code = 13 if fn is None else fn(*args)
-        if code:
-            raise GpuError(code)
 
-    def _num(self, name, *args):
-        v = c_uint()
-        self._do(name, self.dev, *args, byref(v))
-        return v.value
+def raises(want, lim):
+    """Có mức nào cao hơn mặc định không: có thì phải kiểm tra độ ổn định"""
+    stock = stock_of(lim)
+    return any((want.get(k) or 0) > stock[k] for k in stock if want.get(k) is not None)
 
-    def _offset(self, clock, value=None):
-        o = OFFSET(ctypes.sizeof(OFFSET) | 1 << 24, clock, 0, value or 0)
-        self._do("nvmlDeviceGetClockOffsets" if value is None else "nvmlDeviceSetClockOffsets", self.dev, byref(o))
-        return o
 
-    # ---------------------------------------------------------------- xem
-    def live(self):
-        def get(fn):
-            try:
-                return fn()
-            except GpuError:
-                return None
-        load = LOAD()
-        return {"temp": get(lambda: self._num("nvmlDeviceGetTemperature", c_int(0))),
-                "core": get(lambda: self._num("nvmlDeviceGetClockInfo", c_int(CORE))),
-                "mem": get(lambda: self._num("nvmlDeviceGetClockInfo", c_int(MEM))),
-                "watt": get(lambda: round(self._num("nvmlDeviceGetPowerUsage") / 1000)),
-                "fan": get(lambda: self._num("nvmlDeviceGetFanSpeed")),
-                "load": get(lambda: (self._do("nvmlDeviceGetUtilizationRates", self.dev, byref(load)), load.gpu)[1])}
-
-    def limits(self):
-        """{"core"|"mem": [đang đặt, thấp nhất, cao nhất] MHz, "power": [đang đặt, thấp, cao, gốc] W}, None: card không cho chỉnh"""
-        out = {}
-        for key, clock in (("core", CORE), ("mem", MEM)):
-            try:
-                o = self._offset(clock)
-                low, high = max(o.min, CAP[clock][0]), min(o.max, CAP[clock][1])
-                out[key] = [o.now, low, high] if low < high else None
-            except GpuError as e:
-                out[key] = None
-                out.setdefault("why", e.code)
+def settle(gpu, values, pause=time.sleep):
+    """Trả card về values, đọc lại thấy đúng mới tính là xong. Driver vừa khởi động lại có thể từ chối vài giây đầu,
+    nên thử vài lần. → có trả được không"""
+    for _ in range(8):
         try:
-            low, high = c_uint(), c_uint()
-            self._do("nvmlDeviceGetPowerManagementLimitConstraints", self.dev, byref(low), byref(high))
-            now, stock = self._num("nvmlDeviceGetPowerManagementLimit"), self._num("nvmlDeviceGetPowerManagementDefaultLimit")
-            out["power"] = [round(x / 1000) for x in (now, low.value, high.value, stock)] if low.value < high.value else None
+            gpu.put(values)
+            now = now_set(gpu.limits())
+            if all(k in now and abs(now[k] - v) <= 1 for k, v in values.items()):
+                return True
         except GpuError:
-            out["power"] = None
-        return out
-
-    # ---------------------------------------------------------------- chỉnh (cần Admin)
-    def put(self, want):
-        """want: {"core", "mem", "power"}. Số nào ra ngoài giới hạn thì ép về giới hạn; None thì bỏ qua."""
-        lim = self.limits()
-        for key, clock in (("core", CORE), ("mem", MEM)):
-            if lim[key] and want.get(key) is not None:
-                self._offset(clock, max(lim[key][1], min(lim[key][2], want[key])))
-        if lim["power"] and want.get("power") is not None:
-            watt = max(lim["power"][1], min(lim["power"][2], want["power"]))
-            self._do("nvmlDeviceSetPowerManagementLimit", self.dev, c_uint(watt * 1000))
+            pass
+        pause(1)
+        gpu.reopen()
+    return False
 
 
-def guard(gpu, want, tell, answer, tries=TRY_S * 5):
-    """Chạy trong bản phụ quyền Admin: chỉnh, báo đã xong, chờ người dùng.
-    answer(): đợi 0,2 giây rồi trả "keep", "undo" hoặc None. → 0 giữ · 2 card không nhận · 3 đã trả lại như cũ"""
+def guard(gpu, want, link, pause=time.sleep):
+    """Chạy trong tiến trình phụ quyền Admin. link nói chuyện với app chính:
+    tell(tên) · asked(tên, mili giây) → có tín hiệu không · beat() → app còn sống không · alive() → app chính còn chạy không.
+    → REFUSED, UNDONE, HOT, LOST: card đã về mặc định · LEFT: người dùng muốn giữ sau khi app tắt"""
     lim = gpu.limits()
-    was = {k: lim[k][0] for k in ("core", "mem", "power") if lim[k]}
+    stock = stock_of(lim)
+    back = stock
     try:
-        gpu.put(want)
-    except GpuError:
-        gpu.put(was)
-        return 2
-    try:
-        tell()
-        for _ in range(tries):
-            got = answer()
-            if got == "keep":
-                was = None
-                return 0
-            if got == "undo":
-                break
-        return 3
+        try:
+            gpu.put(want)
+            for _ in range(5):           # có driver mất một lúc mới báo số mới
+                mine = now_set(gpu.limits())
+                if mine != stock or all(want.get(k) in (None, stock[k]) for k in stock):
+                    break
+                pause(0.2)
+        except GpuError:
+            return REFUSED
+        if mine == stock and any(want.get(k) not in (None, stock[k]) for k in stock):
+            return REFUSED               # driver nhận lệnh nhưng không làm gì
+        link.tell("on")
+        kept, silent, spent, over, step = False, 0.0, 0.0, 0.0, 0.2
+        while True:
+            if link.asked("undo", int(step * 1000)) or not link.alive():
+                return UNDONE
+            try:
+                over = over + step if gpu.too_hot() else 0.0
+                seen = now_set(gpu.limits())
+                changed = any(mine[k] != stock[k] and seen.get(k) != mine[k] for k in mine)
+            except GpuError:
+                return LOST
+            if over >= 2:
+                return HOT
+            if changed:                  # driver vừa khởi động lại, hoặc có phần mềm khác cũng đang chỉnh card
+                return LOST
+            if kept and link.asked("leave", 0):
+                back = None
+                return LEFT
+            if not kept:
+                spent += step
+                silent = 0.0 if link.beat() else silent + step
+                if link.asked("keep", 0):
+                    kept, step = True, 1.0
+                    link.tell("kept")
+                elif silent >= SILENT_S or spent >= TRIAL_S:
+                    return UNDONE
     finally:
-        if was is not None:
-            gpu.put(was)
+        if back is not None:
+            settle(gpu, back, pause)

@@ -13,7 +13,7 @@ body{margin:0;height:100%;position:relative;overflow:hidden;display:flex;flex-di
   font:14px/20px "Segoe UI Variable Text","Segoe UI",sans-serif;user-select:none;cursor:default}
 button{font:inherit;color:inherit}
 .ic{font-family:"Segoe Fluent Icons","Segoe MDL2 Assets";font-size:16px;line-height:1;font-weight:400;font-style:normal;flex:none}
-:focus{outline:none}:focus-visible{outline:2px solid #fff;outline-offset:1px}
+:focus{outline:none}input[type=range]:focus-visible{outline:none}input[type=range]:focus-visible::-webkit-slider-thumb{outline:2px solid #fff;outline-offset:2px}:focus-visible{outline:2px solid #fff;outline-offset:1px}
 [hidden]{display:none!important}
 .bar{display:flex;align-items:center;height:40px;flex:none}
 .bar .drag{flex:1;height:100%;display:flex;align-items:center;gap:12px;padding-left:16px;font-size:12px}
@@ -36,10 +36,24 @@ h1{margin:0;font:600 24px/32px "Segoe UI Variable Display","Segoe UI",sans-serif
 .sw[aria-checked=true]{background:var(--accent);border-color:var(--accent)}.sw[aria-checked=true]::after{left:23px;background:#000}
 .card{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--card);border-radius:8px}
 .modes{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:8px;flex:none}
-.modes button{position:relative;min-height:76px;padding:10px 12px;border:1px solid var(--edge);border-radius:6px;background:var(--card);text-align:left;display:grid;grid-template-columns:auto 1fr;gap:2px 8px;align-content:start;align-items:center}
-.modes button:hover{background:var(--hover)}.modes small{grid-column:1/3;font-size:12px;line-height:16px;color:var(--t2)}
+.modes button{display:flex;align-items:center;justify-content:center;gap:8px;height:40px;min-width:0;padding:0 12px;border:1px solid var(--edge);border-radius:6px;background:var(--card);white-space:nowrap}
+.modes button:hover{background:var(--hover)}
 .modes [aria-checked=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}.modes [aria-checked=true] .ic{color:var(--accent)}
 .modes:has([aria-busy=true]) button:not([aria-busy=true]){opacity:.5}
+.prof{grid-template-columns:repeat(4,1fr);margin-bottom:12px}
+.prof button{height:58px;display:grid;grid-template-columns:auto 1fr auto;gap:2px 8px;align-content:center;justify-content:stretch;text-align:left}.prof button:disabled{opacity:.45}
+.prof b{font-weight:400;overflow:hidden;text-overflow:ellipsis}.prof .on{font-size:12px;color:var(--accent)}
+.prof small{grid-column:1/4;font-size:12px;line-height:16px;color:var(--t2);overflow:hidden;text-overflow:ellipsis}
+#g-spec{align-self:center;margin-left:4px;font-size:12px;color:var(--t2)}
+#ov-view{display:block;width:100%;height:230px;border-radius:8px;background:linear-gradient(160deg,#4d5a5f,#2c3a45 45%,#5b5147);margin-bottom:8px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 16px;padding:12px 16px;margin-bottom:8px;background:var(--card);border-radius:8px}
+.grid3>div{display:flex;align-items:center;gap:12px}.grid3>div>span{flex:1}.grid3 .combo{width:124px;flex:none}
+.state{display:flex;align-items:center;gap:8px;margin:0 0 14px;color:var(--t2)}.state i{width:8px;height:8px;border-radius:4px;background:var(--ok);flex:none}
+.chk{display:flex;align-items:center;gap:10px;margin-top:16px}.chk input{appearance:none;width:20px;height:20px;margin:0;border:1px solid var(--strong);border-radius:4px;background:#00000019;flex:none;display:grid;place-items:center}
+.chk input:checked{background:var(--accent);border-color:var(--accent)}.chk input:checked::after{content:"\E73E";font:12px/1 "Segoe Fluent Icons","Segoe MDL2 Assets";color:#000}
+.bar2{height:4px;border-radius:2px;background:var(--ctl);overflow:hidden;margin-top:18px}.bar2 i{display:block;height:100%;width:0;background:var(--accent)}
+.more2{display:flex;align-items:center;gap:8px;border:0;background:none;color:var(--t2);padding:8px 0;margin:4px 0}.more2:hover{color:var(--t1)}
+.more2 .ic{font-size:12px}.more2[aria-expanded=true] .ic{transform:rotate(180deg)}
 .charts{display:flex;gap:8px;height:148px;margin-bottom:8px;flex:none}
 .charts .card{padding:10px 14px 12px}.charts .card:last-child{flex:0 0 232px}
 .lg{display:flex;gap:18px;font-size:12px;line-height:16px;color:var(--t2);margin-bottom:8px;white-space:nowrap}
@@ -124,6 +138,7 @@ h2{margin:0 0 8px;font:600 14px/20px "Segoe UI Variable Text","Segoe UI",sans-se
     <button data-p="apps"><i class="ic">&#xE71D;</i><span data-t="apps"></span></button>
     <button data-p="mem"><i class="ic">&#xE950;</i><span data-t="memory"></span></button>
     <button data-p="gpu"><i class="ic">&#xEC4A;</i><span>GPU</span></button>
+    <button data-p="ov"><i class="ic">&#xE7B3;</i><span>Overlay</span></button>
     <button data-p="log"><i class="ic">&#xE81C;</i><span data-t="log"></span></button>
     <button data-p="set"><i class="ic">&#xE713;</i><span data-t="settings"></span></button>
   </nav>
@@ -134,11 +149,11 @@ h2{margin:0 0 8px;font:600 14px/20px "Segoe UI Variable Text","Segoe UI",sans-se
       
     </header>
     <div class="modes" role="radiogroup" id="modes">
-      <button role="radio" data-m="auto"><i class="ic">&#xE895;</i><span data-t="m_auto"></span><small data-t="m_autoS"></small></button>
-      <button role="radio" data-m="work"><i class="ic">&#xE821;</i><span data-t="m_work"></span><small data-t="m_workS"></small></button>
-      <button role="radio" data-m="game"><i class="ic">&#xE7FC;</i><span data-t="m_game"></span><small data-t="m_gameS"></small></button>
-      <button role="radio" data-m="idle"><i class="ic">&#xE708;</i><span data-t="m_idle"></span><small data-t="m_idleS"></small></button>
-      <button role="radio" data-m="off"><i class="ic">&#xE7E8;</i><span data-t="m_off"></span><small data-t="m_offS"></small></button>
+      <button role="radio" data-m="auto"><i class="ic">&#xE895;</i><span data-t="m_auto"></span></button>
+      <button role="radio" data-m="work"><i class="ic">&#xE821;</i><span data-t="m_work"></span></button>
+      <button role="radio" data-m="game"><i class="ic">&#xE7FC;</i><span data-t="m_game"></span></button>
+      <button role="radio" data-m="idle"><i class="ic">&#xE708;</i><span data-t="m_idle"></span></button>
+      <button role="radio" data-m="off"><i class="ic">&#xE7E8;</i><span data-t="m_off"></span></button>
     </div>
     <div class="charts">
       <div class="card">
@@ -157,24 +172,43 @@ h2{margin:0 0 8px;font:600 14px/20px "Segoe UI Variable Text","Segoe UI",sans-se
     <div class="scroll">
       <div class="card mem"><p class="say" id="verdict"></p><div class="stack" id="stack"></div><div class="keys" id="keys"></div></div>
       <div class="set"><i class="ic">&#xE74D;</i><div><span data-t="trimAll"></span><small data-t="trimAllS"></small></div><button class="btn" data-do="trim" data-t="clean"></button></div>
-      <div class="set"><i class="ic">&#xE7B8;</i><div><span data-t="standbyDo"></span><small data-t="standbyDoS"></small></div><button class="btn" data-do="standby"><i class="ic">&#xEA18;</i><span data-t="clean"></span></button></div>
-      <div class="set"><i class="ic">&#xE74E;</i><div><span data-t="modifiedDo"></span><small data-t="modifiedDoS"></small></div><button class="btn" data-do="modified"><i class="ic">&#xEA18;</i><span data-t="write"></span></button></div>
       <div class="set"><i class="ic">&#xE895;</i><div><span id="l-t" data-t="autotrim"></span><small data-t="autotrimS"></small></div><button class="sw" id="s-trim" role="switch" aria-labelledby="l-t"></button></div>
       <div class="card mem" style="margin:4px 0 0"><h2 data-t="topRam"></h2><div id="top"></div></div>
+      <button class="more2" id="m-adv" aria-expanded="false"><span data-t="adv"></span><i class="ic">&#xE70D;</i></button>
+      <div id="m-more" hidden>
+        <div class="set"><i class="ic">&#xE7B8;</i><div><span data-t="standbyDo"></span><small data-t="standbyDoS"></small></div><button class="btn" data-do="standby"><i class="ic">&#xEA18;</i><span data-t="clear"></span></button></div>
+        <div class="set"><i class="ic">&#xE74E;</i><div><span data-t="modifiedDo"></span><small data-t="modifiedDoS"></small></div><button class="btn" data-do="modified"><i class="ic">&#xEA18;</i><span data-t="write"></span></button></div>
+      </div>
     </div>
   </main>
   <main id="p-gpu" hidden>
     <header><div><h1 data-t="tune"></h1></div></header>
     <div class="scroll">
-      <div class="card mem"><h2 id="g-name"></h2><div class="keys" id="g-live" style="grid-template-columns:repeat(6,1fr)"></div></div>
+      <div class="card mem"><h2 id="g-name" style="margin:0 0 2px"></h2><p class="state"><i id="g-dot"></i><span id="g-state"></span></p><div class="keys" id="g-live" style="grid-template-columns:repeat(6,1fr)"></div></div>
       <p class="say" id="g-why" style="padding:8px 0" hidden></p>
+      <div class="tip" id="g-notice" style="margin:0 0 12px" hidden><i class="ic">&#xE7BA;</i><span></span></div>
       <div id="g-set">
-        <div class="set up" data-g="core"><i class="ic">&#xEC4A;</i><div><span id="g1" data-t="g_core"></span><small data-t="g_coreS"></small><input type="range" step="15" aria-labelledby="g1"></div><span class="val"></span></div>
-        <div class="set up" data-g="mem"><i class="ic">&#xE950;</i><div><span id="g2" data-t="g_mem"></span><small data-t="g_memS"></small><input type="range" step="50" aria-labelledby="g2"></div><span class="val"></span></div>
-        <div class="set up" data-g="power"><i class="ic">&#xE945;</i><div><span id="g3" data-t="g_power"></span><small data-t="g_powerS"></small><input type="range" step="5" aria-labelledby="g3"></div><span class="val"></span></div>
-        <div class="acts"><button class="btn go" id="g-try"><i class="ic">&#xEA18;</i><span data-t="g_try"></span></button><button class="btn" id="g-stock"><i class="ic">&#xEA18;</i><span data-t="g_stock"></span></button><button class="btn" id="g-last" data-t="g_last"></button></div>
-        <p class="say" style="margin:12px 0 0;font-size:12px;line-height:18px" data-t="g_note"></p>
+        <h2 style="margin-top:4px" data-t="profiles"></h2>
+        <div class="modes prof" role="radiogroup" id="g-list"></div>
+        <div id="g-custom" hidden>
+          <div class="set up" data-g="core"><i class="ic">&#xEC4A;</i><div><span id="g1" data-t="g_core"></span><input type="range" step="15" aria-labelledby="g1"></div><span class="val"></span></div>
+          <div class="set up" data-g="mem"><i class="ic">&#xE950;</i><div><span id="g2" data-t="g_mem"></span><input type="range" step="50" aria-labelledby="g2"></div><span class="val"></span></div>
+          <div class="set up" data-g="power"><i class="ic">&#xE945;</i><div><span id="g3" data-t="g_power"></span><input type="range" step="5" aria-labelledby="g3"></div><span class="val"></span></div>
+        </div>
+        <div class="acts"><button class="btn go" id="g-go"><i class="ic">&#xEA18;</i><span data-t="apply"></span></button><button class="btn" id="g-stress">Stress test</button><button class="btn" id="g-save" data-t="g_save"></button><button class="btn" id="g-del" data-t="g_del"></button><span id="g-spec"></span></div>
+        <p class="say" id="g-safe" style="margin:12px 0 0;font-size:12px;line-height:18px"></p>
       </div>
+    </div>
+  </main>
+  <main id="p-ov" hidden>
+    <header><div><h1>Overlay</h1><div data-t="o_key" style="font-size:12px;line-height:16px;color:var(--t2)"></div></div><button class="sw" id="ov-on" role="switch" aria-label="Overlay"></button></header>
+    <div class="scroll">
+      <div class="tip" id="ov-need" style="margin:0 0 8px;align-items:center" hidden><i class="ic">&#xE7BA;</i><span style="flex:1" id="ov-needT"></span><button class="btn" id="ov-allow"><i class="ic">&#xEA18;</i><span data-t="o_allow"></span></button></div>
+      <canvas id="ov-view"></canvas>
+      <div class="modes" id="ov-themes" role="radiogroup" style="grid-template-columns:repeat(4,1fr)"></div>
+      <div class="grid3" id="ov-stats"></div>
+      <div class="grid3" id="ov-opts"></div>
+      <div class="set"><i class="ic">&#xE7EF;</i><div><span id="l-s" data-t="o_strict"></span><small data-t="o_strictS"></small></div><button class="sw" id="ov-strict" role="switch" aria-labelledby="l-s"></button></div>
     </div>
   </main>
   <main id="p-log" hidden>
@@ -185,7 +219,8 @@ h2{margin:0 0 8px;font:600 14px/20px "Segoe UI Variable Text","Segoe UI",sans-se
     <header><div><h1 data-t="settings"></h1></div></header>
     <div class="scroll">
       <div class="set"><i class="ic">&#xE945;</i><div><span id="l-p" data-t="power"></span><small data-t="powerS"></small></div><button class="sw" id="s-power" role="switch" aria-labelledby="l-p"></button></div>
-      <div class="set"><i class="ic">&#xE7E8;</i><div><span id="l-a" data-t="autostart"></span><small data-t="autostartS"></small></div><button class="sw" id="s-auto" role="switch" aria-labelledby="l-a"></button></div>
+      <div class="set"><i class="ic">&#xE768;</i><div><span id="l-a" data-t="autostart"></span><small data-t="autostartS"></small></div><button class="sw" id="s-auto" role="switch" aria-labelledby="l-a"></button></div>
+      <div class="set"><i class="ic">&#xE737;</i><div><span data-t="onClose"></span><small id="leaveS" hidden></small></div><button class="combo" id="s-close" style="width:240px"><span></span><i class="ic">&#xE70D;</i></button></div>
       <div class="set"><i class="ic">&#xE774;</i><div data-t="language"></div><button class="combo" id="s-lang"><span></span><i class="ic">&#xE70D;</i></button></div>
       <div class="card mem" style="margin:4px 0 0"><h2 data-t="thisPc"></h2><dl class="spec" id="spec"></dl><div id="tips"></div></div>
     </div>
@@ -194,81 +229,81 @@ h2{margin:0 0 8px;font:600 14px/20px "Segoe UI Variable Text","Segoe UI",sans-se
 <script>
 const $=id=>document.getElementById(id);
 const TX={
-en:{settings:'Settings',apps:'Apps',minimize:'Minimize',hide:'Hide',app:'App',rule:'Rule',language:'Language',autostart:'Start with Windows',gaming:'Gaming: {0}',eased:'Lowered: {0}',
+en:{settings:'Settings',apps:'Apps',minimize:'Minimize',hide:'Close',app:'App',rule:'Rule',language:'Language',autostart:'Start with Windows',gaming:'Gaming: {0}',eased:'Lowered: {0}',
   auto:'Automatic',keep:'Leave alone',idle:'Lowest',low:'Low',high:'High',game:'Game',system:'Windows',
   isFull:'Full screen',closed:'Not running',empty:'Loading',none:'No results',
   memory:'Memory',log:'Activity',disk:'Disk',threads:'Threads',smooth:'Smoothness',ago:'{0} s ago',ncores:'{0} threads',find:'Search',mine:'My apps',all:'All',
   stEased:'Lowered',onCores:'{0}/{1} threads',isAwake:'Keeps PC awake',isBlocked:'Blocked',
-  more:'More',prio:'Priority',pick:'CPU threads',awake:'Keep PC awake',trim:'Free up RAM',block:'Block',where:'Open file location',end:'End app',
+  more:'More',prio:'Priority',pick:'CPU threads',awake:'Keep PC awake',trim:'Reclaim memory',block:'Block',where:'Open file location',end:'End app',
   pickAll:'All',pickA:'First half',pickB:'Second half',save:'Save',cancel:'Cancel',
   endQ:'End {0}?',endS:'Unsaved work will be lost.',blockQ:'Block {0}?',blockS:'It will close every time it opens. Unsaved work will be lost.',
-  freed:'{0} freed',wrote:'{0} written',freed0:'Nothing to free',failed:'Windows did not allow this',ended:'{0} ended',noWhere:'File not found',adminNo:'Needs administrator permission',
-  inuse:'In use',modified:'Modified',standby:'Standby',free:'Free',
-  clean:'Free up',write:'Write',trimAll:'Background apps',standbyDo:'Standby',modifiedDo:'Modified',
-  autotrim:'Free up at 85% RAM',topRam:'Most RAM',noEvents:'Nothing yet',
+  freed:'Reclaimed {0}',wrote:'{0} written',freed0:'Nothing to reclaim',failed:'Windows did not allow this',ended:'{0} ended',noWhere:'File not found',adminNo:'Needs administrator permission',
+  inuse:'In use',modified:'Modified',standby:'Cached',free:'Free',
+  clean:'Reclaim',write:'Write',trimAll:'Reclaim idle memory',standbyDo:'Clear cache',modifiedDo:'Write pending data',
+  autotrim:'Reclaim automatically',topRam:'Highest memory use',noEvents:'Nothing yet',
   e_game_on:'{0} opened',e_game_off:'{0} closed',e_eased:'Lowered {0}',e_restored:'Restored {0}',e_denied:'Windows blocked changes to {0}',
-  e_blocked:'Blocked {0}',e_ended:'Ended {0}',e_trimmed:'Freed RAM from {0}',e_trimmed_all:'Freed RAM from background apps',
-  e_autotrim:'RAM at 85%, freed background apps',e_cleared_standby:'Cleared standby',e_cleared_modified:'Wrote modified to disk',
+  e_blocked:'Blocked {0}',e_ended:'Ended {0}',e_trimmed:'Reclaimed memory from {0}',e_trimmed_all:'Reclaimed memory from background apps',
+  e_autotrim:'Memory passed 85%, reclaimed from background apps',e_cleared_standby:'Cleared the cache',e_cleared_modified:'Wrote pending data to disk',
   watch:'Processing',
   paused:'Off',
   scan:'Scanning your PC',
   ok:'OK',
   m_auto:'Auto',
-  m_autoS:'Working, or Gaming when a game opens',
+  m_autoS:'Switches to Gaming when a game opens',
   m_work:'Working',
-  m_workS:'Keeps the app you are using smooth',
+  m_workS:'Prioritizes the app in use',
   m_game:'Gaming',
-  m_gameS:'Holds background apps back for the game',
+  m_gameS:'Limits background apps',
   m_idle:'Idle',
   m_idleS:'Saves power while you are away',
   m_off:'Off',
-  m_offS:'Changes nothing',
+  m_offS:'Makes no changes',
   d_done:'{0} mode is on',
-  d_game:'{0} is running. It is never touched.',
-  d_watch:'Watching {0} background apps. Heavy ones are lowered when the CPU passes {1}%.',
-  d_heavy:'Using the most CPU now: {0}',
-  d_keep:'Left alone: {0}',
-  d_idle:'{0} background apps switched to power saving',
-  p_keep:'Power mode stays as it is',
-  p_off:'Power mode stays as it is, as chosen in Settings',
+  d_game:'{0} detected. Games are never modified.',
+  d_watch:'Monitoring {0} background apps, limited when CPU use passes {1}%',
+  d_heavy:'Highest CPU use: {0}',
+  d_keep:'Excluded: {0}',
+  d_idle:'{0} background apps set to power saving',
+  p_keep:'Power mode unchanged',
+  p_off:'Power mode unchanged (off in Settings)',
   p_saver:'Power mode set to Power saver',
   p_high:'Power mode set to High performance',
-  p_split:'Power mode stays as it is, because this CPU needs it to put games on its large-cache cores',
-  p_battery:'On battery, so the power mode stays as it is',
-  p_none:'This PC does not have that power mode, so it stays as it is',
-  p_wait:'Power mode changes to High performance when a game opens',
-  r_ok:'RAM is {0}% full, no need to free any',
-  r_freed:'Freed {0} of RAM from background apps',
-  r_zero:'RAM is quite full, but background apps had none to give back',
-  autoS:'Lowered only while it slows the PC down',
-  keepS:'Poptimizer never changes it',
-  idleS:'Runs only when no other app needs the CPU',
-  lowS:'Always gives way to other apps and saves power',
-  highS:'Gets the CPU before other apps',
-  gameS:'Never touched. Opening it turns on Gaming.',
-  pickS:'Limit it to some of the CPU',
-  awakeS:'No sleep while it is running',
-  trimS:'Take back what it is not using',
-  blockS2:'Close it every time it opens',
-  v_ok:'You have enough RAM',
-  v_okS:'{0} is available. You do not need to free anything.',
-  v_low:'RAM is nearly full',
-  v_lowS:'Only {0} is available. Closing an app from the list below helps the most.',
-  inuseS:'Held by apps and Windows. Only closing apps frees much of it.',
-  modifiedS:'Changes waiting to be saved to disk. Windows does this by itself.',
-  standbyS:'Files kept ready so they open faster. Given up as soon as an app needs room.',
-  freeS:'Empty, doing nothing. Low is normal if Standby is high.',
-  trimAllS:'Takes back RAM they are not using. Skips games and the app you are in.',
-  standbyDoS:'Rarely needed. Try it if a game stutters while Free is near 0.',
-  modifiedDoS:'Saves those changes to disk now',
-  autotrimS:'Does the first item for you, at most every 5 minutes',
-  n_memory_compression:'Windows squeezes RAM here to make room',
-  n_vmmem:'A virtual machine, such as WSL or Docker',
-  n_dwm:'Draws the windows on your screen',
+  p_split:'Power mode unchanged, required by this CPU to schedule games correctly',
+  p_battery:'Power mode unchanged while on battery',
+  p_none:'Power mode unchanged, the required plan is not on this PC',
+  p_wait:'High performance turns on when a game opens',
+  r_ok:'RAM use is {0}%, no cleanup needed',
+  r_freed:'Reclaimed {0} of RAM',
+  r_zero:'RAM use is high, but background apps had nothing to reclaim',
+  autoS:'Lowered only when the CPU is overloaded',
+  keepS:'Never changed',
+  idleS:'Runs only when the CPU is free',
+  lowS:'Gives way to other apps, saves power',
+  highS:'Runs ahead of other apps',
+  gameS:'Never changed, turns on Gaming mode',
+  pickS:'Choose which threads it may use',
+  awakeS:'While the app is running',
+  trimS:'Reclaims memory not in use',
+  blockS2:'Closes the app whenever it opens',
+  v_ok:'Enough memory',
+  v_okS:'{0} available',
+  v_low:'Memory is almost full',
+  v_lowS:'{0} available. Close apps you do not need.',
+  inuseS:'Apps and Windows',
+  modifiedS:'Waiting to be saved to disk',
+  standbyS:'Released when apps need it',
+  freeS:'Not in use',
+  trimAllS:'From background apps. Games are not affected.',
+  standbyDoS:'Only if games stutter and Free is near 0',
+  modifiedDoS:'Saves it to disk now',
+  autotrimS:'When memory use passes 85%',
+  n_memory_compression:'Compressed by Windows to save space',
+  n_vmmem:'Virtual machine (WSL, Docker)',
+  n_dwm:'Windows desktop display',
   n_svchost:'Windows services',
-  power:'Let modes change the power mode',
-  powerS:'Gaming uses High performance, Idle uses Power saver. Yours comes back afterwards.',
-  autostartS:'Opens hidden next to the clock',
+  power:'Change Windows power mode automatically',
+  powerS:'High performance for Gaming, Power saver for Idle. Does not affect GPU profiles.',
+  autostartS:'Starts in the notification area',
   thisPc:'This PC',
   h_cpu:'CPU',
   h_gpu:'Graphics',
@@ -281,36 +316,27 @@ en:{settings:'Settings',apps:'Apps',minimize:'Minimize',hide:'Hide',app:'App',ru
   h_mix:'{0} fast + {1} efficient cores, {2} threads',
   h_driver:'driver {0}',
   h_none:'Could not read the hardware',
-  t_ram:'RAM runs at {0} MT/s but is rated for {1}. Turning on XMP or EXPO in the BIOS may fix that.',
-  t_stick:'Only one RAM stick. Two matching sticks are usually faster in games.',
-  t_hz:'The screen runs at {0} Hz but supports {1} Hz. Change it in Windows display settings.',
-  tune:'GPU tuning',
+  t_ram:'RAM runs at {0} of {1} MT/s. Turn on XMP or EXPO in the BIOS.',
+  t_stick:'Single RAM stick. A matched pair is faster in games.',
+  t_hz:'Display runs at {0} of {1} Hz. Change it in Windows display settings.',
+  tune:'GPU',
   g_temp:'Temperature',
   g_load:'Load',
-  g_clock:'Core',
-  g_vram:'Memory',
+  g_clock:'Core clock',
   g_watt:'Power',
   g_fan:'Fan',
   g_core:'Core clock',
-  g_coreS:'Higher means more FPS. Go up 15 to 30 MHz at a time.',
   g_mem:'Memory clock',
-  g_memS:'Helps at high resolutions. +1000 here is about +500 in Afterburner.',
   g_power:'Power limit',
-  g_powerS:'Higher lets the card run fast for longer. Lower makes it cooler and quieter.',
-  g_try:'Try it',
-  g_stock:'Back to stock',
-  g_last:'Use last settings',
-  g_note:'After Try it you have {0} seconds to keep the change, or the card goes back by itself. Restarting the PC also clears it.',
-  g_keepQ:'Keep these settings?',
-  g_keepS:'Going back in {0} s. If the screen flickers or goes black, just wait.',
+  g_keepQ:'Stress test passed',
+  g_keepS:'Keep {0}? Restoring Default in {1} s.',
   g_keep:'Keep',
-  g_undo:'Go back',
-  g_kept:'Settings kept',
-  g_back:'The card is back to how it was',
-  g_fail:'Not changed',
-  w_none:'No NVIDIA card found. AMD and Intel cards cannot be tuned here yet.',
-  w_old:'Update the NVIDIA driver to tune this card.',
-  w_locked:'This card does not allow tuning. That is common on laptops.',
+  g_undo:'Restore Default',
+  g_kept:'{0} is on',
+  g_fail:'No changes were made',
+  w_none:'No supported GPU driver found.',
+  w_old:'Update the NVIDIA driver to use profiles.',
+  w_locked:'This GPU does not allow tuning. Integrated, laptop and older GPUs usually do not.',
   e_mode_auto:'Mode: Auto',
   e_mode_work:'Mode: Working',
   e_mode_game:'Mode: Gaming',
@@ -319,83 +345,181 @@ en:{settings:'Settings',apps:'Apps',minimize:'Minimize',hide:'Hide',app:'App',ru
   e_plan_high:'Power mode: High performance',
   e_plan_saver:'Power mode: Power saver',
   e_plan_back:'Power mode back to yours',
-  e_gpu:'Changed GPU settings'},
-vi:{settings:'Cài đặt',apps:'Ứng dụng',minimize:'Thu nhỏ',hide:'Ẩn',app:'Ứng dụng',rule:'Quy tắc',language:'Ngôn ngữ',autostart:'Mở cùng Windows',gaming:'Đang chơi: {0}',eased:'Đang hạ: {0}',
-  auto:'Tự động',keep:'Để yên',idle:'Thấp nhất',low:'Thấp',high:'Cao',game:'Game',system:'Windows',
-  isFull:'Toàn màn hình',closed:'Chưa mở',empty:'Đang tải',none:'Không có kết quả',
+  clear:'Clear',
+  adv:'Advanced',
+  profiles:'Profiles',
+  apply:'Apply',
+  g_vmem:'Memory',
+  g_max:'Resets at {0} °C',
+  g_of:'of {0}',
+  s_ok:'Operating normally',
+  s_idle:'Idle',
+  s_power:'At its power limit. Normal under heavy load.',
+  s_hot:'Too hot, reducing speed. Check the cooling.',
+  pr_stock:'Default',
+  pr_stockS:'Manufacturer settings',
+  pr_quiet:'Quiet',
+  pr_quietS:'Cooler, slightly lower FPS',
+  pr_balanced:'Balanced',
+  pr_balancedS:'Light overclock',
+  pr_perf:'Performance',
+  pr_perfS:'Moderate overclock',
+  pr_custom:'Custom',
+  pr_customS:'Set your own values',
+  pr_bad:'Had errors last time',
+  g_on:'On',
+  g_sc:'Core',
+  g_sm:'Memory',
+  g_save:'Save as profile',
+  g_del:'Delete profile',
+  g_name:'Profile name',
+  g_saved:'Profile saved',
+  g_nosave:'Could not save the profile',
+  g_safe:'Restores Default at {0} °C, on a driver error, or if Poptimizer stops unexpectedly. Overclocking may still cause a crash, so save your work first.',
+  g_testQ:'Stress test: {0}',
+  g_testS:'Running the GPU at full load and checking for errors. {0} left.',
+  g_testT:'Temperature {0} °C',
+  g_wait:'Allow administrator access to continue',
+  g_skipQ:'Keep {0}?',
+  g_skipS:'The stress test cannot run on this GPU. Check stability in a game. Restoring Default in {0} s.',
+  g_reset:'Default restored',
+  g_badQ:'Stress test failed',
+  g_badS:'The GPU made errors at these settings. Default has been restored. Try a lower profile.',
+  g_endS:'The test was interrupted and Default has been restored.',
+  x_hot:'The GPU reached its temperature limit. Default has been restored.',
+  x_lost:'The driver restarted or another app changed the GPU. Default has been restored.',
+  x_silent:'Poptimizer stopped responding during the test. Default has been restored.',
+  x_crash:'The last session ended unexpectedly while {0} was on. Try a lower profile.',
+  x_foreign:'Another app is tuning this GPU. Reset it there, or apply Default here.',
+  e_gpu_on:'GPU profile: {0}',
+  e_gpu_off:'GPU profile: Default',
+  e_gpu_hot:'GPU too hot, Default restored',
+  e_gpu_lost:'GPU driver error, Default restored',
+  e_gpu_silent:'GPU test interrupted, Default restored',
+  e_gpu_fail:'Stress test failed: {0}',
+  leaveC:'Uses {0}% CPU while minimized',
+  exit:'Exit',
+  x_left:'Kept from the last session without monitoring. Apply again to monitor it.',
+  o_key:'Requires borderless mode in the game. Ctrl + Alt + O to hide or show.',
+  o_need:'FPS requires permission to read Windows performance logs',
+  o_allow:'Allow',
+  o_done:'Permission granted. Sign out of Windows and back in to see FPS.',
+  o_no:'Permission was not granted',
+  o_strict:'Show in esports games',
+  o_strictS:'Nothing is injected into the game',
+  o_corner:'Position',
+  o_size:'Size',
+  o_when:'Show',
+  o_ms:'Frame time',
+  th_tactical:'Tactical',
+  th_classic:'Classic',
+  th_bar:'Bar',
+  th_mini:'Minimal',
+  v_off:'Hidden',
+  v_text:'Number',
+  v_graph:'Graph',
+  v_both:'Both',
+  v_tl:'Top left',
+  v_tr:'Top right',
+  v_bl:'Bottom left',
+  v_br:'Bottom right',
+  v_s:'Small',
+  v_m:'Medium',
+  v_l:'Large',
+  v_game:'In games',
+  v_always:'Always',
+  closeQ:'Close Poptimizer?',
+  closeS:'Exiting keeps the current optimizations. Automatic adjustment and the overlay will stop.',
+  noAsk:'Do not ask again',
+  onClose:'When closing the window',
+  c_ask:'Ask',
+  c_hide:'Minimize',
+  c_exit:'Exit and keep optimizations',
+  g_good:'Stress test passed. No errors found.',
+  g_noTest:'The stress test cannot run on this GPU',
+  g_badStock:'The GPU made errors at default settings. Check cooling, power supply and driver.',
+  g_waiver:'Intel warns that overclocking may shorten the life of the GPU.',
+  o_fail:'Windows could not add the permission (error {0})',
+  closeG:'GPU profile {0} stays on until the PC restarts, without temperature monitoring.',
+  o_riskQ:'Show in esports games?',
+  o_riskGo:'Turn on',
+  o_riskS:'The overlay is a separate window and injects nothing into the game. Anti-cheat software may still react to it. By turning this on, you accept responsibility for that risk.'},
+vi:{settings:'Cài đặt',apps:'Ứng dụng',minimize:'Thu nhỏ',hide:'Đóng',app:'Ứng dụng',rule:'Quy tắc',language:'Ngôn ngữ',autostart:'Khởi động cùng Windows',gaming:'Đang chơi: {0}',eased:'Đang giới hạn: {0}',
+  auto:'Tự động',keep:'Giữ nguyên',idle:'Thấp nhất',low:'Thấp',high:'Cao',game:'Game',system:'Windows',
+  isFull:'Toàn màn hình',closed:'Không chạy',empty:'Đang tải',none:'Không có kết quả',
   memory:'Bộ nhớ',log:'Nhật ký',disk:'Ổ đĩa',threads:'Luồng',smooth:'Độ mượt',ago:'{0} giây trước',ncores:'{0} luồng',find:'Tìm',mine:'Ứng dụng',all:'Tất cả',
-  stEased:'Đang hạ',onCores:'{0}/{1} luồng',isAwake:'Giữ máy thức',isBlocked:'Đã chặn',
-  more:'Thêm',prio:'Ưu tiên',pick:'Luồng CPU',awake:'Giữ máy thức',trim:'Dọn RAM',block:'Chặn',where:'Mở thư mục',end:'Đóng ứng dụng',
+  stEased:'Đang giới hạn',onCores:'{0}/{1} luồng',isAwake:'Ngăn máy ngủ',isBlocked:'Đã chặn',
+  more:'Thêm',prio:'Ưu tiên',pick:'Luồng CPU',awake:'Ngăn máy ngủ',trim:'Thu hồi RAM',block:'Chặn',where:'Mở thư mục',end:'Đóng ứng dụng',
   pickAll:'Tất cả',pickA:'Nửa đầu',pickB:'Nửa sau',save:'Lưu',cancel:'Huỷ',
-  endQ:'Đóng {0}?',endS:'Phần chưa lưu sẽ mất.',blockQ:'Chặn {0}?',blockS:'Cứ mở là bị đóng. Phần chưa lưu sẽ mất.',
-  freed:'Đã dọn {0}',wrote:'Đã ghi {0}',freed0:'Không còn gì để dọn',failed:'Windows không cho phép',ended:'Đã đóng {0}',noWhere:'Không tìm thấy file',adminNo:'Cần quyền quản trị',
-  inuse:'Đang dùng',modified:'Chờ ghi',standby:'Nhớ sẵn',free:'Trống',
-  clean:'Dọn',write:'Ghi',trimAll:'Ứng dụng nền',standbyDo:'Nhớ sẵn',modifiedDo:'Chờ ghi',
-  autotrim:'Tự dọn khi RAM đầy 85%',topRam:'Dùng nhiều RAM nhất',noEvents:'Chưa có gì',
-  e_game_on:'Mở {0}',e_game_off:'Thoát {0}',e_eased:'Hạ {0}',e_restored:'Trả lại {0}',e_denied:'Windows không cho đổi {0}',
-  e_blocked:'Chặn {0}',e_ended:'Đóng {0}',e_trimmed:'Dọn RAM của {0}',e_trimmed_all:'Dọn RAM ứng dụng nền',
-  e_autotrim:'RAM đầy 85%, dọn ứng dụng nền',e_cleared_standby:'Dọn vùng nhớ sẵn',e_cleared_modified:'Ghi vùng chờ ghi xuống ổ',
-  watch:'Đang xử lý',
+  endQ:'Đóng {0}?',endS:'Dữ liệu chưa lưu sẽ mất.',blockQ:'Chặn {0}?',blockS:'Ứng dụng sẽ bị đóng mỗi khi mở. Dữ liệu chưa lưu sẽ mất.',
+  freed:'Đã thu hồi {0}',wrote:'Đã ghi {0}',freed0:'Không có phần nào để thu hồi',failed:'Windows không cho phép',ended:'Đã đóng {0}',noWhere:'Không tìm thấy file',adminNo:'Cần quyền quản trị',
+  inuse:'Đang dùng',modified:'Chờ ghi',standby:'Bộ đệm',free:'Trống',
+  clean:'Thu hồi',write:'Ghi',trimAll:'Thu hồi RAM nhàn rỗi',standbyDo:'Xoá bộ đệm',modifiedDo:'Ghi dữ liệu chờ',
+  autotrim:'Tự động thu hồi',topRam:'Dùng nhiều bộ nhớ nhất',noEvents:'Chưa có hoạt động',
+  e_game_on:'Mở {0}',e_game_off:'Thoát {0}',e_eased:'Giới hạn {0}',e_restored:'Khôi phục {0}',e_denied:'Windows không cho phép thay đổi {0}',
+  e_blocked:'Chặn {0}',e_ended:'Đóng {0}',e_trimmed:'Thu hồi RAM từ {0}',e_trimmed_all:'Thu hồi RAM từ ứng dụng nền',
+  e_autotrim:'RAM vượt 85%, đã thu hồi từ ứng dụng nền',e_cleared_standby:'Xoá bộ đệm',e_cleared_modified:'Ghi dữ liệu chờ xuống ổ đĩa',
+  watch:'Đang tối ưu',
   paused:'Đang tắt',
   scan:'Đang quét máy',
   ok:'OK',
   m_auto:'Tự động',
-  m_autoS:'Làm việc, hoặc Chơi game khi mở game',
+  m_autoS:'Chuyển sang Chơi game khi mở game',
   m_work:'Làm việc',
-  m_workS:'Giữ ứng dụng đang dùng luôn mượt',
+  m_workS:'Ưu tiên ứng dụng đang dùng',
   m_game:'Chơi game',
-  m_gameS:'Ghìm ứng dụng nền để nhường game',
-  m_idle:'Treo máy',
-  m_idleS:'Đỡ tốn điện khi bạn đi vắng',
+  m_gameS:'Giới hạn ứng dụng nền',
+  m_idle:'Chờ',
+  m_idleS:'Tiết kiệm điện khi vắng mặt',
   m_off:'Tắt',
-  m_offS:'Không can thiệp gì',
+  m_offS:'Không thay đổi hệ thống',
   d_done:'Đã bật chế độ {0}',
-  d_game:'{0} đang chạy. App không bao giờ đụng vào nó.',
-  d_watch:'Canh {0} ứng dụng nền. CPU vượt {1}% thì hạ ứng dụng nào ngốn nhiều.',
-  d_heavy:'Đang ngốn CPU nhất: {0}',
-  d_keep:'Để yên: {0}',
-  d_idle:'Chuyển {0} ứng dụng nền sang tiết kiệm điện',
+  d_game:'Phát hiện {0}. Game không bị can thiệp.',
+  d_watch:'Theo dõi {0} ứng dụng nền, giới hạn khi CPU vượt {1}%',
+  d_heavy:'Dùng nhiều CPU nhất: {0}',
+  d_keep:'Loại trừ: {0}',
+  d_idle:'{0} ứng dụng nền chuyển sang tiết kiệm điện',
   p_keep:'Giữ nguyên chế độ nguồn',
-  p_off:'Giữ nguyên chế độ nguồn, theo lựa chọn trong Cài đặt',
-  p_saver:'Chuyển nguồn sang Tiết kiệm điện',
-  p_high:'Chuyển nguồn sang Hiệu năng cao',
-  p_split:'Giữ nguyên chế độ nguồn, vì CPU này cần vậy để xếp game vào nhóm nhân có cache lớn',
-  p_battery:'Đang dùng pin nên giữ nguyên chế độ nguồn',
-  p_none:'Máy không có chế độ nguồn cần dùng nên giữ nguyên',
-  p_wait:'Khi mở game sẽ chuyển nguồn sang Hiệu năng cao',
-  r_ok:'RAM đầy {0}%, chưa cần dọn',
-  r_freed:'Dọn được {0} RAM của ứng dụng nền',
-  r_zero:'RAM khá đầy nhưng ứng dụng nền không còn gì để trả',
-  autoS:'Chỉ hạ khi nó đang làm máy chậm',
-  keepS:'App không bao giờ đổi nó',
-  idleS:'Chỉ chạy khi không ứng dụng nào cần CPU',
-  lowS:'Luôn nhường ứng dụng khác, đỡ tốn điện',
-  highS:'Được dùng CPU trước ứng dụng khác',
-  gameS:'Không đụng tới. Mở nó lên là sang chế độ Chơi game.',
-  pickS:'Chỉ cho dùng một phần CPU',
-  awakeS:'Máy không ngủ khi nó đang chạy',
-  trimS:'Lấy lại phần nó không dùng tới',
-  blockS2:'Cứ mở lên là đóng',
-  v_ok:'RAM còn thoải mái',
-  v_okS:'Còn dùng được {0}. Bạn không cần dọn gì cả.',
-  v_low:'RAM sắp đầy',
-  v_lowS:'Chỉ còn dùng được {0}. Đóng bớt ứng dụng trong danh sách bên dưới là hiệu quả nhất.',
-  inuseS:'Ứng dụng và Windows đang giữ. Muốn giảm nhiều thì phải đóng bớt ứng dụng.',
-  modifiedS:'Thay đổi đang chờ lưu xuống ổ đĩa. Windows tự làm việc này.',
-  standbyS:'File giữ sẵn để mở lại cho nhanh. Ứng dụng cần chỗ là nhường ngay.',
-  freeS:'Bỏ không, chưa ai dùng. Thấp cũng bình thường nếu Nhớ sẵn còn nhiều.',
-  trimAllS:'Lấy lại phần RAM chúng không dùng tới. Bỏ qua game và ứng dụng bạn đang mở.',
-  standbyDoS:'Hiếm khi cần. Thử khi game khựng mà Trống gần bằng 0.',
-  modifiedDoS:'Lưu các thay đổi đó xuống ổ đĩa ngay',
-  autotrimS:'Tự làm giúp mục đầu tiên, nhiều nhất 5 phút một lần',
-  n_memory_compression:'Chỗ Windows nén RAM lại cho đỡ chật',
-  n_vmmem:'Máy ảo, ví dụ WSL hoặc Docker',
-  n_dwm:'Vẽ các cửa sổ lên màn hình',
+  p_off:'Giữ nguyên chế độ nguồn (đã tắt trong Cài đặt)',
+  p_saver:'Chế độ nguồn: Tiết kiệm điện',
+  p_high:'Chế độ nguồn: Hiệu năng cao',
+  p_split:'Giữ nguyên chế độ nguồn để CPU này phân luồng game chính xác',
+  p_battery:'Giữ nguyên chế độ nguồn khi dùng pin',
+  p_none:'Giữ nguyên chế độ nguồn, máy không có chế độ phù hợp',
+  p_wait:'Bật Hiệu năng cao khi mở game',
+  r_ok:'RAM đang dùng {0}%, chưa cần thu hồi',
+  r_freed:'Đã thu hồi {0} RAM',
+  r_zero:'RAM đang dùng nhiều nhưng không có phần nhàn rỗi để thu hồi',
+  autoS:'Chỉ giới hạn khi CPU quá tải',
+  keepS:'Không thay đổi ứng dụng này',
+  idleS:'Chỉ chạy khi CPU rảnh',
+  lowS:'Nhường ứng dụng khác, tiết kiệm điện',
+  highS:'Chạy trước các ứng dụng khác',
+  gameS:'Không can thiệp, tự bật chế độ Chơi game',
+  pickS:'Chọn các luồng được phép dùng',
+  awakeS:'Khi ứng dụng đang chạy',
+  trimS:'Lấy lại phần không sử dụng',
+  blockS2:'Tự đóng mỗi khi ứng dụng mở',
+  v_ok:'Đủ bộ nhớ',
+  v_okS:'Còn {0} khả dụng',
+  v_low:'Bộ nhớ sắp đầy',
+  v_lowS:'Còn {0} khả dụng. Nên đóng ứng dụng không cần thiết.',
+  inuseS:'Ứng dụng và Windows',
+  modifiedS:'Sắp lưu xuống ổ đĩa',
+  standbyS:'Tự giải phóng khi cần',
+  freeS:'Chưa sử dụng',
+  trimAllS:'Từ ứng dụng nền, không ảnh hưởng game',
+  standbyDoS:'Chỉ dùng khi game giật và phần Trống gần bằng 0',
+  modifiedDoS:'Lưu ngay xuống ổ đĩa',
+  autotrimS:'Khi RAM vượt 85%',
+  n_memory_compression:'Windows nén lại để tiết kiệm RAM',
+  n_vmmem:'Máy ảo (WSL, Docker)',
+  n_dwm:'Hiển thị màn hình Windows',
   n_svchost:'Dịch vụ của Windows',
-  power:'Cho các chế độ đổi nguồn điện',
-  powerS:'Chơi game dùng Hiệu năng cao, Treo máy dùng Tiết kiệm điện. Xong thì trả lại như cũ.',
-  autostartS:'Mở ẩn ở cạnh đồng hồ',
-  thisPc:'Máy này',
+  power:'Tự động đổi chế độ nguồn Windows',
+  powerS:'Hiệu năng cao khi Chơi game, Tiết kiệm điện khi Chờ. Không ảnh hưởng cấu hình GPU.',
+  autostartS:'Chạy ẩn ở khay hệ thống',
+  thisPc:'Cấu hình máy',
   h_cpu:'CPU',
   h_gpu:'Card đồ hoạ',
   h_ram:'RAM',
@@ -404,48 +528,137 @@ vi:{settings:'Cài đặt',apps:'Ứng dụng',minimize:'Thu nhỏ',hide:'Ẩn',
   h_screen:'Màn hình',
   h_os:'Windows',
   h_cores:'{0} nhân, {1} luồng',
-  h_mix:'{0} nhân mạnh + {1} nhân tiết kiệm, {2} luồng',
+  h_mix:'{0} nhân hiệu năng + {1} nhân tiết kiệm, {2} luồng',
   h_driver:'driver {0}',
   h_none:'Không đọc được phần cứng',
-  t_ram:'RAM đang chạy {0} MT/s trong khi loại này chạy được {1}. Bật XMP hoặc EXPO trong BIOS có thể khắc phục.',
-  t_stick:'Máy chỉ có một thanh RAM. Hai thanh giống nhau thường chơi game nhanh hơn.',
-  t_hz:'Màn hình đang chạy {0} Hz trong khi hỗ trợ {1} Hz. Đổi trong phần Màn hình của Windows.',
-  tune:'Ép xung GPU',
+  t_ram:'RAM chạy {0}/{1} MT/s. Bật XMP hoặc EXPO trong BIOS.',
+  t_stick:'Máy có một thanh RAM. Hai thanh cùng loại cho hiệu năng game tốt hơn.',
+  t_hz:'Màn hình chạy {0}/{1} Hz. Đổi trong cài đặt Màn hình của Windows.',
+  tune:'GPU',
   g_temp:'Nhiệt độ',
   g_load:'Tải',
-  g_clock:'Nhân',
-  g_vram:'Bộ nhớ',
-  g_watt:'Điện',
+  g_clock:'Xung nhân',
+  g_watt:'Điện năng',
   g_fan:'Quạt',
   g_core:'Xung nhân',
-  g_coreS:'Cao hơn thì thêm FPS. Mỗi lần tăng 15 đến 30 MHz thôi.',
   g_mem:'Xung bộ nhớ',
-  g_memS:'Có ích ở độ phân giải cao. +1000 ở đây bằng khoảng +500 trong Afterburner.',
-  g_power:'Giới hạn điện',
-  g_powerS:'Tăng thì card giữ được xung cao lâu hơn. Giảm thì mát và êm hơn.',
-  g_try:'Chạy thử',
-  g_stock:'Về mặc định',
-  g_last:'Dùng lại lần trước',
-  g_note:'Bấm Chạy thử xong bạn có {0} giây để giữ, không thì card tự về như cũ. Khởi động lại máy cũng xoá hết.',
-  g_keepQ:'Giữ mức này?',
-  g_keepS:'Tự trả lại sau {0} giây. Màn hình nháy hoặc đen thì cứ chờ.',
+  g_power:'Giới hạn điện năng',
+  g_keepQ:'Stress test đạt',
+  g_keepS:'Giữ {0}? Khôi phục Mặc định sau {1} giây.',
   g_keep:'Giữ',
-  g_undo:'Trả lại',
-  g_kept:'Đã giữ mức mới',
-  g_back:'Card đã về như cũ',
-  g_fail:'Chưa đổi gì',
-  w_none:'Không thấy card NVIDIA. Card AMD và Intel chưa chỉnh được ở đây.',
-  w_old:'Cập nhật driver NVIDIA để chỉnh được card này.',
-  w_locked:'Card này không cho chỉnh. Laptop thường như vậy.',
+  g_undo:'Khôi phục',
+  g_kept:'Đã bật {0}',
+  g_fail:'Chưa có thay đổi nào',
+  w_none:'Không tìm thấy driver GPU được hỗ trợ.',
+  w_old:'Cập nhật driver NVIDIA để dùng cấu hình.',
+  w_locked:'GPU này không cho phép điều chỉnh. Thường gặp ở GPU tích hợp, laptop và card đời cũ.',
   e_mode_auto:'Chế độ: Tự động',
   e_mode_work:'Chế độ: Làm việc',
   e_mode_game:'Chế độ: Chơi game',
-  e_mode_idle:'Chế độ: Treo máy',
+  e_mode_idle:'Chế độ: Chờ',
   e_mode_off:'Chế độ: Tắt',
   e_plan_high:'Nguồn: Hiệu năng cao',
   e_plan_saver:'Nguồn: Tiết kiệm điện',
-  e_plan_back:'Nguồn: trả lại như cũ',
-  e_gpu:'Đổi thiết lập GPU'}};
+  e_plan_back:'Nguồn: khôi phục ban đầu',
+  clear:'Xoá',
+  adv:'Nâng cao',
+  profiles:'Cấu hình',
+  apply:'Áp dụng',
+  g_vmem:'Bộ nhớ',
+  g_max:'Khôi phục ở {0} °C',
+  g_of:'trên {0}',
+  s_ok:'Hoạt động bình thường',
+  s_idle:'Đang nghỉ',
+  s_power:'Đạt giới hạn điện năng. Bình thường khi tải nặng.',
+  s_hot:'Quá nóng, đang tự giảm tốc độ. Cần kiểm tra tản nhiệt.',
+  pr_stock:'Mặc định',
+  pr_stockS:'Thông số của nhà sản xuất',
+  pr_quiet:'Yên tĩnh',
+  pr_quietS:'Mát hơn, FPS giảm nhẹ',
+  pr_balanced:'Cân bằng',
+  pr_balancedS:'Ép xung nhẹ',
+  pr_perf:'Hiệu năng',
+  pr_perfS:'Ép xung vừa phải',
+  pr_custom:'Tuỳ chỉnh',
+  pr_customS:'Tự đặt thông số',
+  pr_bad:'Lần trước gặp lỗi',
+  g_on:'Đang bật',
+  g_sc:'Nhân',
+  g_sm:'Bộ nhớ',
+  g_save:'Lưu thành cấu hình',
+  g_del:'Xoá cấu hình',
+  g_name:'Tên cấu hình',
+  g_saved:'Đã lưu cấu hình',
+  g_nosave:'Không lưu được cấu hình',
+  g_safe:'Tự khôi phục Mặc định khi đạt {0} °C, driver gặp lỗi hoặc Poptimizer dừng đột ngột. Ép xung vẫn có thể gây treo máy, nên lưu công việc trước.',
+  g_testQ:'Stress test: {0}',
+  g_testS:'Chạy GPU ở tải tối đa và dò lỗi. Còn {0}.',
+  g_testT:'Nhiệt độ {0} °C',
+  g_wait:'Cấp quyền quản trị để tiếp tục',
+  g_skipQ:'Giữ {0}?',
+  g_skipS:'Không chạy được stress test trên GPU này. Hãy kiểm tra độ ổn định trong game. Khôi phục Mặc định sau {0} giây.',
+  g_reset:'Đã khôi phục Mặc định',
+  g_badQ:'Stress test không đạt',
+  g_badS:'GPU tính sai ở thông số này. Đã khôi phục Mặc định. Nên chọn cấu hình thấp hơn.',
+  g_endS:'Bài kiểm tra bị gián đoạn. Đã khôi phục Mặc định.',
+  x_hot:'GPU đạt giới hạn nhiệt độ. Đã khôi phục Mặc định.',
+  x_lost:'Driver khởi động lại hoặc phần mềm khác thay đổi GPU. Đã khôi phục Mặc định.',
+  x_silent:'Poptimizer ngừng phản hồi khi kiểm tra. Đã khôi phục Mặc định.',
+  x_crash:'Phiên trước kết thúc bất thường khi đang bật {0}. Nên chọn cấu hình thấp hơn.',
+  x_foreign:'Phần mềm khác đang chỉnh GPU này. Hãy đặt lại trong phần mềm đó, hoặc áp dụng Mặc định tại đây.',
+  e_gpu_on:'Cấu hình GPU: {0}',
+  e_gpu_off:'Cấu hình GPU: Mặc định',
+  e_gpu_hot:'GPU quá nóng, đã khôi phục Mặc định',
+  e_gpu_lost:'Driver GPU lỗi, đã khôi phục Mặc định',
+  e_gpu_silent:'Kiểm tra GPU bị gián đoạn, đã khôi phục Mặc định',
+  e_gpu_fail:'Stress test không đạt: {0}',
+  leaveC:'Dùng {0}% CPU khi thu nhỏ',
+  exit:'Thoát',
+  x_left:'Còn bật từ phiên trước, chưa được giám sát. Áp dụng lại để giám sát.',
+  o_key:'Game cần chạy ở chế độ cửa sổ không viền. Ctrl + Alt + O để ẩn hoặc hiện.',
+  o_need:'Cần quyền đọc nhật ký hiệu năng của Windows để hiện FPS',
+  o_allow:'Cấp quyền',
+  o_done:'Đã cấp quyền. Đăng xuất Windows rồi đăng nhập lại để hiện FPS.',
+  o_no:'Chưa được cấp quyền',
+  o_strict:'Hiện trong game esports',
+  o_strictS:'Không inject vào game',
+  o_corner:'Vị trí',
+  o_size:'Kích thước',
+  o_when:'Hiển thị',
+  o_ms:'Thời gian khung hình',
+  th_tactical:'Chiến thuật',
+  th_classic:'Cổ điển',
+  th_bar:'Thanh ngang',
+  th_mini:'Tối giản',
+  v_off:'Ẩn',
+  v_text:'Số',
+  v_graph:'Biểu đồ',
+  v_both:'Cả hai',
+  v_tl:'Trên trái',
+  v_tr:'Trên phải',
+  v_bl:'Dưới trái',
+  v_br:'Dưới phải',
+  v_s:'Nhỏ',
+  v_m:'Vừa',
+  v_l:'Lớn',
+  v_game:'Trong game',
+  v_always:'Luôn hiện',
+  closeQ:'Đóng Poptimizer?',
+  closeS:'Khi thoát, các tối ưu hiện tại được giữ lại. Tự điều chỉnh và overlay sẽ dừng.',
+  noAsk:'Không hỏi lại',
+  onClose:'Khi đóng cửa sổ',
+  c_ask:'Hỏi',
+  c_hide:'Thu nhỏ',
+  c_exit:'Thoát và giữ tối ưu',
+  g_good:'Stress test đạt. Không phát hiện lỗi.',
+  g_noTest:'Không chạy được stress test trên GPU này',
+  g_badStock:'GPU tính sai ngay ở thông số mặc định. Cần kiểm tra tản nhiệt, nguồn và driver.',
+  g_waiver:'Intel cảnh báo ép xung có thể làm giảm tuổi thọ GPU.',
+  o_fail:'Windows không thêm được quyền (lỗi {0})',
+  closeG:'Cấu hình GPU {0} vẫn bật đến khi khởi động lại máy, không còn giám sát nhiệt độ.',
+  o_riskQ:'Hiện trong game esports?',
+  o_riskGo:'Bật',
+  o_riskS:'Overlay là cửa sổ riêng, không inject vào game. Phần mềm anti-cheat vẫn có thể phản ứng với overlay. Khi bật, bạn tự chịu trách nhiệm về rủi ro này.'}};
 let L='en',ST=null,C={},ready=false,PAGE='apps';
 const t=(k,...a)=>TX[L][k].replace(/\{(\d)\}/g,(_,i)=>a[i]);
 const PY=async(f,...a)=>{try{return await window.pywebview.api[f](...a)}catch(e){console.warn(f,e);return null}};
@@ -473,7 +686,7 @@ let veil=null;const closeAsk=()=>{veil&&veil.remove();veil=null};
 function ask(title,body,go,put,quit,left){
   closeAsk();veil=make('div','veil');const d=make('div','dlg'),m=make('div'),f=make('footer');d.setAttribute('role','dialog');
   m.append(make('h3','',title),...body);const ok=make('button','btn go',go),no=make('button','btn',quit||t('cancel'));
-  ok.onclick=()=>{closeAsk();put&&put()};no.onclick=()=>{closeAsk();left&&left()};f.append(ok);if(put)f.append(no);d.append(m,f);veil.append(d);document.body.append(veil);(put?no:ok).focus({focusVisible:false});return ok;
+  ok.onclick=()=>{closeAsk();put&&put()};no.onclick=()=>{closeAsk();left&&left()};f.append(ok);if(put&&quit!==false)f.append(no);d.append(m,f);veil.append(d);document.body.append(veil);(put&&quit!==false?no:ok).focus({focusVisible:false});return ok;
 }
 let toastT=null;
 function toast(msg){let e=$('toast');if(!e){e=make('div');e.id='toast';e.setAttribute('role','status');document.body.append(e)}
@@ -584,7 +797,8 @@ function draw(){
   const s=ST;if(!s)return;
   document.querySelectorAll('#modes [data-m]').forEach(b=>b.setAttribute('aria-checked',b.dataset.m===s.mode));
   text($('title'),scanning?t('scan'):s.mode==='off'?t('paused'):s.game?t('gaming',nice(s.game)):t('watch'));
-  const sub=s.error||(s.tamed.length?t('eased',s.tamed.map(nice).join(', ')):'');text($('sub'),sub);$('sub').hidden=!sub;
+  const sub=s.error||(s.tamed.length?t('eased',s.tamed.map(nice).join(', ')):t('m_'+s.mode+'S'));text($('sub'),sub);$('sub').hidden=!sub;
+  $('leaveS').hidden=s.cost==null;if(s.cost!=null)text($('leaveS'),t('leaveC',s.cost<.01?'<0.01':s.cost));
   if(PAGE!=='apps')return;
   graph();bars(s.cores);text($('v-cores'),t('ncores',s.ncores));
   if(!fly&&!veil)table(s);                  // đang mở menu thì đừng xáo bảng dưới tay người dùng
@@ -622,33 +836,146 @@ function hardware(){
 }
 
 /* ---------------- card đồ hoạ ---------------- */
-const GK=['core','mem','power'],gin=k=>document.querySelector('[data-g='+k+'] input');let G=null,gSet='';
-const gShow=k=>{const e=gin(k),v=+e.value;e.style.setProperty('--p',(v-e.min)*100/(e.max-e.min)+'%');
-  document.querySelector('[data-g='+k+'] .val').textContent=k==='power'?v+' W':(v>0?'+':'')+v+' MHz'};
-GK.forEach(k=>gin(k).oninput=()=>gShow(k));
-const gPut=o=>GK.forEach(k=>{if(o[k]!=null&&G.limits[k]){gin(k).value=o[k];gShow(k)}});
-function gpuPage(g){
-  if(!g)return;G=g;const w=g.why;
-  text($('g-name'),g.name||(HW&&HW.gpus.length?HW.gpus[0].name:'GPU'));$('g-set').hidden=!!w;$('g-why').hidden=!w;if(w)text($('g-why'),t('w_'+w));
-  const l=g.live||{},cells=[['g_temp',l.temp,' °C'],['g_load',l.load,'%'],['g_clock',l.core,' MHz'],['g_vram',l.mem,' MHz'],['g_watt',l.watt,' W'],['g_fan',l.fan,'%']].filter(c=>c[1]!=null);
-  $('g-live').replaceChildren(...cells.map(([k,v,u])=>{const d=make('div');d.append(make('span','',t(k)),make('b','',v+u));return d}));$('g-live').hidden=!cells.length;
-  if(w)return;
-  const key=JSON.stringify(g.limits);        // chỉ đặt lại thanh kéo khi card thật sự đổi, kẻo giật tay người đang kéo
-  if(key!==gSet){gSet=key;GK.forEach(k=>{const m=g.limits[k];document.querySelector('[data-g='+k+']').hidden=!m;if(!m)return;
-    const e=gin(k),st=+e.step;e.min=Math.ceil(m[1]/st)*st;e.max=Math.floor(m[2]/st)*st;e.value=m[0];gShow(k)})}
-  $('g-last').hidden=!GK.some(k=>g.saved[k]!=null&&g.limits[k]&&g.saved[k]!==g.limits[k][0]);
+const GK=['core','mem','power'],gin=k=>document.querySelector('[data-g='+k+'] input'),TEST_S=45,LONG_S=300,KEEP_S=15;
+let G=null,gKey='',gSel=null,gRun=false,REF=null;       // REF: kết quả đúng của bài stress test, lấy lúc card chạy mặc định
+const sign=v=>(v>0?'+':'')+v,pw=v=>G.limits.unit==='%'&&!G.stock.power?sign(v)+'%':v+(G.limits.unit==='%'?'%':' W');
+const pname=id=>id.startsWith('u:')?id.slice(2):t('pr_'+id);
+function spec(p){
+  const o=[];if(p.core)o.push(t('g_sc')+' '+sign(p.core)+' MHz');if(p.mem)o.push(t('g_sm')+' '+sign(p.mem)+' MHz');
+  if(p.power!=null&&p.power!==G.stock.power)o.push(pw(p.power));return o.join(', ');
 }
-const gVals=()=>GK.map(k=>G.limits[k]?+gin(k).value:null),gBusy=v=>['g-try','g-stock','g-last'].forEach(i=>$(i).disabled=v);
-async function gEnd(keep,quiet){const ok=await PY('gpu_end',keep);gSet='';gBusy(false);toast(t(ok?'g_kept':'g_back'));refresh()}
-$('g-try').onclick=async()=>{
-  gBusy(true);if(!await PY('gpu_try',...gVals())){gBusy(false);toast(t('g_fail'));return}
-  let left=18,done=false;const p=make('p','',t('g_keepS',left));const end=k=>{if(done)return;done=true;clearInterval(tick);closeAsk();gEnd(k)};
-  const tick=setInterval(()=>{left--;p.textContent=t('g_keepS',Math.max(0,left));if(left<=0)end(false)},1000);
-  ask(t('g_keepQ'),[p],t('g_keep'),()=>end(true),t('g_undo'),()=>end(false));
+const gShow=k=>{const e=gin(k),v=+e.value;e.style.setProperty('--p',(v-e.min)*100/(e.max-e.min)+'%');
+  document.querySelector('[data-g='+k+'] .val').textContent=k==='power'?pw(v):sign(v)+' MHz'};
+GK.forEach(k=>gin(k).oninput=()=>gShow(k));
+const gVals=()=>Object.fromEntries(GK.filter(k=>G.limits[k]).map(k=>[k,+gin(k).value]));
+function gpuPage(g){
+  if(!g)return;G=g;const w=g.why,l=g.live||{},st=l.state;
+  text($('g-name'),g.name||(HW&&HW.gpus.length?HW.gpus[0].name:'GPU'));
+  text($('g-state'),st?t('s_'+st):'');$('g-dot').style.background=st==='hot'?'#ff99a4':st==='idle'?'var(--t3)':'var(--ok)';$('g-state').parentNode.hidden=!st;
+  const p=g.limits&&g.limits.power,gb=b=>(b/1073741824).toFixed(1);
+  const cells=[['g_temp',l.temp,' °C',g.hot&&!w?t('g_max',g.hot):''],['g_load',l.load,'%',''],['g_clock',l.core,' MHz',''],['g_watt',l.watt,' W',p&&g.limits.unit==='W'?t('g_of',p[0]+' W'):''],
+    ['g_vmem',l.vram&&gb(l.vram[0]),' GB',l.vram&&l.vram[1]?t('g_of',gb(l.vram[1])+' GB'):''],['g_fan',l.fan,'%','']].filter(c=>c[1]!=null);
+  $('g-live').replaceChildren(...cells.map(([k,v,u,n])=>{const d=make('div');d.append(make('span','',t(k)),make('b','',v+u));if(n)d.append(make('small','',n));return d}));
+  $('g-set').hidden=!!w;$('g-why').hidden=!w;if(w){text($('g-why'),t('w_'+w));$('g-notice').hidden=true;return}
+  const n=g.foreign?['foreign','']:g.notice||(g.left?['left','']:null);$('g-notice').hidden=!n;if(n)text($('g-notice').lastChild,t('x_'+n[0],n[1]?pname(n[1]):''));
+  text($('g-safe'),t('g_safe',g.hot)+(g.vendor==='intel'?' '+t('g_waiver'):''));
+  if(gSel===null||gSel!=='custom'&&!g.items.some(i=>i.id===gSel))gSel=g.active;
+  const key=JSON.stringify([L,gSel,g.active,g.trial,g.foreign,g.left,g.items]);if(key===gKey)return;gKey=key;
+  const lim=JSON.stringify(GK.map(k=>g.limits[k]&&g.limits[k].slice(1)));
+  if($('g-custom').dataset.lim!==lim){$('g-custom').dataset.lim=lim;GK.forEach(k=>{const m=g.limits[k];document.querySelector('[data-g='+k+']').hidden=!m;if(!m)return;
+    const e=gin(k),q=k==='core'?15:k==='mem'?(g.vendor==='amd'?10:50):g.limits.unit==='%'?1:5;e.step=q;e.min=Math.ceil(m[1]/q)*q;e.max=Math.floor(m[2]/q)*q;e.value=g.values&&g.values[k]!=null?g.values[k]:g.stock[k];gShow(k)})}
+  const icon={stock:'\uE777',quiet:'\uE708',balanced:'\uE9E9',perf:'\uEC4A',custom:'\uE713'};
+  const cu=g.active==='custom'?{id:'custom',...g.values}:{id:'custom'};
+  $('g-list').replaceChildren(...[...g.items,cu].map(i=>{
+    const b=make('button'),own=i.id.startsWith('u:'),sp=spec(i);b.setAttribute('role','radio');b.setAttribute('aria-checked',i.id===gSel);b.disabled=g.foreign&&i.id!=='stock';
+    b.append(make('i','ic',own?'\uE77B':icon[i.id]),make('b','',pname(i.id)));if(i.id===g.active&&!g.trial&&!g.foreign)b.append(make('span','on',t('g_on')));
+    b.append(make('small','',i.bad?t('pr_bad'):own?sp||t('pr_stockS'):t('pr_'+i.id+'S')));
+    b.onclick=()=>{gSel=i.id;gpuPage(G)};return b}));
+  const cur=g.items.find(i=>i.id===gSel);text($('g-spec'),cur?spec(cur):'');
+  $('g-custom').hidden=gSel!=='custom';$('g-go').disabled=gRun||gSel===g.active&&gSel!=='custom'&&!g.foreign&&!g.left;
+  $('g-stress').hidden=g.trial||g.left||g.foreign;$('g-stress').disabled=gRun;$('g-save').hidden=g.trial||g.left||g.active==='stock'||g.active.startsWith('u:');$('g-del').hidden=!gSel.startsWith('u:');
+}
+
+// Bài kiểm tra: cho card chạy hết tải bằng một phép tính hỗn loạn, sai một bit là kết quả khác hẳn.
+// Kết quả đúng được lấy trước khi chỉnh card. Mỗi lần vẽ chỉ chiếm khoảng 14 ms nên không làm Windows treo.
+function stress(){
+  const c=document.createElement('canvas'),gl=c.getContext('webgl2',{powerPreference:'high-performance',antialias:false});if(!gl)return null;
+  const x=gl.getExtension('WEBGL_debug_renderer_info'),drop=()=>{const e=gl.getExtension('WEBGL_lose_context');e&&!gl.isContextLost()&&e.loseContext()};
+  if(!{nvidia:/nvidia/i,amd:/radeon.*(rx|vii|pro)/i,intel:/arc/i}[G.vendor].test(gl.getParameter(x?x.UNMASKED_RENDERER_WEBGL:gl.RENDERER))){drop();return null}
+  const sh=(type,src)=>{const o=gl.createShader(type);gl.shaderSource(o,src);gl.compileShader(o);return o},p=gl.createProgram();
+  gl.attachShader(p,sh(gl.VERTEX_SHADER,'#version 300 es\nvoid main(){gl_Position=vec4(vec2(gl_VertexID==1?3:-1,gl_VertexID==2?3:-1),0,1);}'));
+  gl.attachShader(p,sh(gl.FRAGMENT_SHADER,`#version 300 es
+precision highp float;uniform int n;uniform highp sampler2D m;out vec4 o;
+void main(){vec4 a=fract(vec4(gl_FragCoord.xy,gl_FragCoord.yx+7.)*.01371),b=a.yzwx+.31;
+for(int i=0;i<n;i++){a=fract(a*b.wxyz*13.7+b.zwxy+.1031);b=fract(b*7.31+a.yzwx*a+texelFetch(m,ivec2(a.xy*2047.),0));}o=fract(a+b);}`));
+  gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS)){drop();return null}gl.useProgram(p);
+  const tex=(w,data)=>{const o=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,o);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,w,0,gl.RGBA,gl.UNSIGNED_BYTE,data);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);return o};
+  const out=tex(1024,null),d=new Uint32Array(2048*2048);let r=1;for(let i=0;i<d.length;i++){r=Math.imul(r,1664525)+1013904223|0;d[i]=r^r>>>13}
+  tex(2048,new Uint8Array(d.buffer));gl.bindFramebuffer(gl.FRAMEBUFFER,gl.createFramebuffer());gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,out,0);
+  const un=gl.getUniformLocation(p,'n'),one=new Uint8Array(4);
+  const draw=(w,n)=>{gl.viewport(0,0,w,w);gl.uniform1i(un,n);gl.drawArrays(gl.TRIANGLES,0,3)};
+  const answer=()=>{draw(128,300);const o=new Uint32Array(128*128);gl.readPixels(0,0,128,128,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(o.buffer));return o};
+  let right=answer(),n=8,k=0;if(gl.isContextLost()||!right.some(v=>v))return null;
+  if(G&&G.active==='stock'&&!G.foreign)REF=right;else if(REF)right=REF;
+  return{drop,step(){                         // → false: card tính sai hoặc driver đã khởi động lại
+    const t0=performance.now();draw(1024,n);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,one);
+    const ms=performance.now()-t0;n=Math.max(4,Math.min(3000,Math.round(n*Math.max(.5,Math.min(1.5,14/Math.max(1,ms))))));
+    if(gl.isContextLost())return false;if(++k%15)return true;const a=answer();return!gl.isContextLost()&&a.every((v,i)=>v===right[i])}};
+}
+// Chạy fn mỗi khung hình trong secs giây; mỗi giây báo app là giao diện còn sống. fn trả khác undefined thì dừng.
+const frames=(secs,fn,lost)=>new Promise(done=>{
+  let s=0,t0=performance.now(),last=-1;       // chỉ tính lúc thật sự vẽ: cửa sổ bị thu nhỏ thì đồng hồ đứng lại
+  const go=()=>{const n=performance.now();s+=Math.min(.25,(n-t0)/1000);t0=n;if(Math.floor(s)!==last){last=Math.floor(s);PY('gpu_beat')}
+    const r=s>3&&G&&(lost?lost():!G.trial)?'gone':fn(s);if(r!==undefined)done(r);else if(s>=secs)done('end');else requestAnimationFrame(go)};
+  requestAnimationFrame(go)});
+async function gpuStress(name,gpu,secs,lost){       // → 'end' đạt · 'bad' có lỗi · 'stop' người dùng huỷ · 'gone' card đã tự về mặc định
+  let stop=false;const p=make('p'),q=make('p'),b=make('div','bar2'),i=make('i');b.append(i);ask(t('g_testQ',name),[p,q,b],t('cancel'),()=>{stop=true},false);
+  const clock=x=>Math.floor(x/60)+':'+String(x%60).padStart(2,'0');
+  const r=await frames(secs,s=>{if(stop)return'stop';text(p,t('g_testS',clock(Math.ceil(secs-s))));text(q,G&&G.live&&G.live.temp!=null?t('g_testT',G.live.temp):'');i.style.width=s*100/secs+'%';if(!gpu.step())return'bad'},lost);
+  gpu.drop();closeAsk();return r;
+}
+async function gpuTry(id,gpu){
+  const name=pname(id);
+  if(gpu){const r=await gpuStress(name,gpu,TEST_S);if(r!=='end'){await PY('gpu_undo',r==='bad');return r}}
+  let got=null;const p=make('p');ask(gpu?t('g_keepQ'):t('g_skipQ',name),[p],t('g_keep'),()=>got='keep',t('g_undo'),()=>got='stop');
+  const r=await frames(KEEP_S,s=>{const left=Math.ceil(KEEP_S-s);text(p,gpu?t('g_keepS',name,left):t('g_skipS',left));return got||undefined});closeAsk();
+  if(r==='keep'&&await PY('gpu_keep'))return'keep';await PY('gpu_undo',false);return r==='gone'?r:'stop';
+}
+$('g-go').onclick=async()=>{
+  if(gRun)return;gRun=true;$('g-go').disabled=true;const id=gSel,vals=id==='custom'?gVals():null,it=G.items.find(i=>i.id===id);
+  const up=vals?GK.some(k=>vals[k]!=null&&vals[k]>G.stock[k]):it&&it.test,gpu=up?stress():null;
+  if(id!=='stock')toast(t('g_wait'));
+  const r=await PY('gpu_apply',id,vals);let end=r;
+  if(r==='test'){G=null;end=await gpuTry(id,gpu)}else gpu&&gpu.drop();
+  gRun=false;gKey='';
+  if(end==='ok'||end==='keep')toast(id==='stock'?t('g_reset'):t('g_kept',pname(id)));else if(end==='stop')toast(t('g_reset'));
+  else if(end==='bad')ask(t('g_badQ'),[make('p','',t('g_badS'))],t('ok'));else if(end==='gone')ask(t('g_badQ'),[make('p','',t('g_endS'))],t('ok'));else toast(t('g_fail'));
+  refresh();
 };
-$('g-stock').onclick=async()=>{const p=G.limits.power;gBusy(true);
-  if(await PY('gpu_try',G.limits.core?0:null,G.limits.mem?0:null,p?p[3]:null))await gEnd(true);else{gBusy(false);toast(t('g_fail'))}};
-$('g-last').onclick=()=>gPut(G.saved);
+$('g-stress').onclick=async()=>{
+  if(gRun||!G)return;const id=G.active,gpu=stress();if(!gpu){toast(t('g_noTest'));return}
+  gRun=true;gKey='';gpuPage(G);const r=await gpuStress(pname(id),gpu,LONG_S,()=>G.active!==id);
+  if(r==='bad'&&id!=='stock')await PY('gpu_undo',true);gRun=false;gKey='';
+  if(r==='end')toast(t('g_good'));else if(r!=='stop')ask(t('g_badQ'),[make('p','',t(r==='gone'?'g_endS':id==='stock'?'g_badStock':'g_badS'))],t('ok'));refresh();
+};
+$('g-save').onclick=()=>{
+  const e=make('input','find');e.maxLength=24;e.style.width='100%';e.setAttribute('aria-label',t('g_name'));e.placeholder=t('g_name');
+  const ok=ask(t('g_save'),[e],t('save'),async()=>{const id=await PY('gpu_save',e.value);if(id)gSel=id;gKey='';toast(t(id?'g_saved':'g_nosave'));refresh()});
+  ok.disabled=true;e.oninput=()=>ok.disabled=!e.value.trim();e.onkeydown=k=>{if(k.key==='Enter'&&!ok.disabled)ok.click()};e.focus();
+};
+$('g-del').onclick=async()=>{await PY('gpu_delete',gSel);gSel=null;gKey='';refresh()};
+$('m-adv').onclick=()=>{const o=$('m-more').hidden;$('m-more').hidden=!o;$('m-adv').setAttribute('aria-expanded',o);if(o)$('m-more').scrollIntoView({block:'end'})};
+
+/* ---------------- overlay: ô xem trước vẽ đúng danh sách nét mà overlay.py vẽ trên game ---------------- */
+let OV=null;
+const OSHOW=['off','text','graph','both'],OOPT={corner:['tl','tr','bl','br'],size:['s','m','l'],when:['game','always']};
+async function ovSet(k,v){ov(await PY('set_overlay',k,v))}
+function ovPaint(){
+  const c=$('ov-view'),w=c.clientWidth,h=c.clientHeight,d=devicePixelRatio||1;if(!w||!OV)return;c.width=w*d;c.height=h*d;
+  const g=c.getContext('2d'),P=OV.panels,hi=Math.max(1,...P.map(p=>p.h)),k=Math.min(.9*OV.scale,(h-24)/hi),co=OV.cfg.corner;
+  P.forEach(p=>{
+    const right=(co[1]==='r')!==!!p.side,x=right?w-p.w*k-12:12,y=co[0]==='t'?12:h-p.h*k-12;g.setTransform(d*k,0,0,d*k,x*d,y*d);
+    p.ops.forEach(o=>{
+      if(o[0]==='box'){g.globalAlpha=o[6];g.fillStyle=o[5];g.fillRect(o[1],o[2],o[3],o[4])}
+      else if(o[0]==='text'){g.font=(o[5]?'bold ':'')+o[3]+'px Bahnschrift,"Segoe UI",sans-serif';g.textAlign=o[6]==='r'?'right':'left';
+        g.globalAlpha=.75;g.fillStyle='#000';g.fillText(o[7],o[1]+1,o[2]+1);g.globalAlpha=1;g.fillStyle=o[4];g.fillText(o[7],o[1],o[2])}
+      else{g.beginPath();for(let i=0;i<o[1].length;i+=2)i?g.lineTo(o[1][i],o[1][i+1]):g.moveTo(o[1][i],o[1][i+1]);
+        if(o[0]==='fill'){g.globalAlpha=o[3];g.fillStyle=o[2];g.fill()}else{g.globalAlpha=1;g.strokeStyle=o[2];g.lineWidth=o[3];g.stroke()}}
+      g.globalAlpha=1});
+  });
+}
+function ov(o){
+  if(!o)return;OV=o;const c=o.cfg;$('ov-on').setAttribute('aria-checked',c.on);$('ov-strict').setAttribute('aria-checked',c.strict);$('ov-need').hidden=o.fps!=='denied'&&o.fps!=='relogin';$('ov-allow').hidden=o.fps==='relogin';text($('ov-needT'),t(o.fps==='relogin'?'o_done':'o_need'));
+  $('ov-themes').replaceChildren(...['tactical','classic','bar','mini'].map(k=>{const b=make('button','',t('th_'+k));b.setAttribute('role','radio');b.setAttribute('aria-checked',c.theme===k);b.onclick=()=>ovSet('theme',k);return b}));
+  const pick=(k,name,opts)=>{const l=make('div'),b=make('button','combo');b.setAttribute('aria-label',name);b.append(make('span','',t('v_'+c[k])),make('i','ic','\uE70D'));
+    b.onclick=()=>menu(b,opts.map(v=>({n:t('v_'+v),on:v===c[k],go:()=>ovSet(k,v)})));l.append(make('span','',name),b);return l};
+  $('ov-stats').replaceChildren(...[['fps','FPS'],['ms',t('o_ms')],['cpu','CPU'],['gpu','GPU'],['ram','RAM'],['vram','VRAM']].map(([k,n])=>pick(k,n,OSHOW)));
+  $('ov-opts').replaceChildren(...Object.entries(OOPT).map(([k,v])=>pick(k,t('o_'+k),v)));ovPaint();
+}
+$('ov-on').onclick=async()=>{await ovSet('on',!OV.cfg.on);setTimeout(async()=>PAGE==='ov'&&!fly&&ov(await PY('get_overlay')),1500)};
+$('ov-strict').onclick=()=>OV.cfg.strict?ovSet('strict',false):ask(t('o_riskQ'),[make('p','',t('o_riskS'))],t('o_riskGo'),()=>ovSet('strict',true));
+$('ov-allow').onclick=async()=>{$('ov-allow').disabled=true;const r=await PY('allow_fps');$('ov-allow').disabled=false;toast(r===0?t('o_done'):r===-1||r===null?t('o_no'):t('o_fail',r));ov(await PY('get_overlay'))};
 
 /* ---------------- bộ nhớ, nhật ký ---------------- */
 const PART=[['inuse','var(--accent)'],['modified','var(--ram)'],['standby','color-mix(in srgb,var(--accent) 38%,#202020)'],['free','#ffffff1f']];
@@ -670,7 +997,7 @@ function events(l){
   if(!l)return;const key=L+JSON.stringify(l);if(key===evKey)return;evKey=key;
   if(!l.length){$('events').replaceChildren(make('p','ev',''));$('events').firstChild.append(make('span','',''),make('span','',t('noEvents')));$('events').firstChild.style.margin=0;return}
   $('events').replaceChildren(...l.map(([at,code,n,times])=>{const r=make('div','ev'),d=new Date(at*1000);
-    r.append(make('time','',d.toLocaleTimeString('en-GB')),make('span','',t('e_'+code+(code==='trimmed'&&!n?'_all':''),nice(n))+(times>1?' ('+times+')':'')));return r}));
+    r.append(make('time','',d.toLocaleTimeString('en-GB')),make('span','',t('e_'+code+(code==='trimmed'&&!n?'_all':''),n&&code.startsWith('gpu_')?pname(n):nice(n))+(times>1?' ('+times+')':'')));return r}));
 }
 
 // Đang nhìn: mỗi giây. Đang làm việc khác: 5 giây. Bị ẩn: dừng hẳn.
@@ -689,7 +1016,7 @@ function lang(){
   document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t,20));if(ready)hardware();
   document.querySelectorAll('[data-tt]').forEach(e=>e.title=t(e.dataset.tt));
   $('s-lang').querySelector('span').textContent={en:'English',vi:'Tiếng Việt'}[L];
-  $('find').placeholder=t('find');$('find').setAttribute('aria-label',t('find'));$('show').firstChild.textContent=t(all?'all':'mine');rows.forEach(r=>r.lastChild.title=t('more'));draw();
+  text($('s-close').firstChild,t('c_'+(C.on_close||'ask')));$('find').placeholder=t('find');$('find').setAttribute('aria-label',t('find'));$('show').firstChild.textContent=t(all?'all':'mine');rows.forEach(r=>r.lastChild.title=t('more'));draw();
 }
 let fitted=false;
 async function fit(){for(let i=0;i<4&&!fitted;i++){fitted=await PY('fit',innerWidth,innerHeight);if(fitted===null)return;if(!fitted)await new Promise(o=>setTimeout(o,250))}}
@@ -700,15 +1027,27 @@ async function init(){
   sw('s-trim',()=>C.autotrim,async v=>{C.autotrim=v;await PY('set_option','autotrim',v)});
   sw('s-auto',()=>C.autostart,async v=>{C.autostart=await PY('set_autostart',v)});
   $('s-lang').onclick=()=>menu($('s-lang'),[['en','English'],['vi','Tiếng Việt']].map(([v,n])=>({n,on:v===L,go:()=>{L=v;PY('set_option','lang',v);lang()}})));
+  $('s-close').onclick=()=>menu($('s-close'),['ask','hide','exit'].map(k=>({n:t('c_'+k),on:C.on_close===k,go:()=>{C.on_close=k;PY('set_option','on_close',k);lang()}})));
   ready=true;lang();refresh();fit();HW=await PY('get_hardware');hardware();if(PAGE==='gpu')refresh();
 }
 function page(p){
-  shut();PAGE=p;['apps','mem','gpu','log','set'].forEach(k=>$('p-'+k).hidden=k!==p);
+  shut();PAGE=p;if(p==='gpu')gSel=null;if(p==='ov')PY('get_overlay').then(ov);['apps','mem','gpu','ov','log','set'].forEach(k=>$('p-'+k).hidden=k!==p);
   document.querySelectorAll('nav [data-p]').forEach(b=>b.dataset.p===p?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   draw();refresh();
 }
 document.querySelectorAll('nav [data-p]').forEach(b=>b.onclick=()=>page(b.dataset.p));
-$('b-min').onclick=()=>PY('minimize');$('b-x').onclick=()=>PY('close');
+$('b-min').onclick=()=>PY('minimize');$('b-x').onclick=()=>askClose();
+const closing={hide:()=>PY('close'),exit:()=>PY('leave')};
+async function askClose(){
+  if(gRun&&veil){veil.querySelector('footer .btn:last-child').click();return}      // đang kiểm tra GPU: huỷ kiểm tra trước
+  const g=C.on_close==='hide'?null:await PY('leave_info');                         // GPU sắp hết người canh thì luôn hỏi
+  if(closing[C.on_close]&&!g)return closing[C.on_close]();
+  const l=make('label','chk'),c=make('input'),body=[make('p','',t('closeS'))];c.type='checkbox';l.append(c,make('span','',t('noAsk')));
+  if(g){const w=make('div','tip');w.append(make('i','ic','\uE7BA'),make('span','',t('closeG',pname(g))));body.push(w)}
+  const go=k=>{if(c.checked){C.on_close=k;PY('set_option','on_close',k);lang()}closing[k]()};
+  ask(t('closeQ'),[...body,l],t('c_hide'),()=>go('hide'),t('exit'),()=>go('exit'));
+  const f=veil.querySelector('footer'),no=make('button','btn',t('cancel'));no.onclick=closeAsk;f.append(no);f.firstChild.focus({focusVisible:false});
+}
 addEventListener('focus',refresh);document.addEventListener('visibilitychange',()=>{refresh();if(ready&&!document.hidden)fit()});
 lang();heads();page('apps');
 window.pywebview&&window.pywebview.api&&window.pywebview.api.get_config?init():addEventListener('pywebviewready',init,{once:true});
