@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Poptimizer</title>
+<style>
+/* Bảng màu tối của WinUI, icon Segoe Fluent có sẵn trong Windows, màu nhấn lấy từ cài đặt Windows */
+:root{color-scheme:dark;--base:#202020;--card:#ffffff0d;--line:#00000040;--ctl:#ffffff0f;--hover:#ffffff15;--press:#ffffff08;
+  --edge:#ffffff12;--t1:#fff;--t2:#ffffffc5;--t3:#ffffff87;--t4:#ffffff5d;--strong:#ffffff8b;--fly:#2c2c2c;--layer:#ffffff0a;--accent:#60cdff;--ram:#b4a0ff;--ok:#6ccb5f}
+*{box-sizing:border-box}
+html{height:100%;background:var(--base)}
+body{margin:0;height:100%;position:relative;overflow:hidden;display:flex;flex-direction:column;background:var(--base);color:var(--t1);
+  font:14px/20px "Segoe UI Variable Text","Segoe UI",sans-serif;user-select:none;cursor:default}
+button{font:inherit;color:inherit}
+.ic{font-family:"Segoe Fluent Icons","Segoe MDL2 Assets";font-size:16px;line-height:1;font-weight:400;font-style:normal;flex:none}
+:focus{outline:none}:focus-visible{outline:2px solid #fff;outline-offset:1px}
+[hidden]{display:none!important}
+.bar{display:flex;align-items:center;height:40px;flex:none}
+.bar .drag{flex:1;height:100%;display:flex;align-items:center;gap:12px;padding-left:16px;font-size:12px}
+.bar button{width:46px;height:32px;align-self:flex-start;border:0;background:none}.bar button .ic{font-size:10px}
+.bar button:hover{background:var(--ctl)}.bar .x:hover{background:#c42b1c}
+.shell{flex:1;min-height:0;display:flex}
+nav{width:80px;flex:none;display:flex;flex-direction:column;gap:4px;padding:0 6px 8px}
+nav button{position:relative;height:58px;border:0;border-radius:5px;background:none;color:var(--t2);font-size:12px;line-height:16px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px}
+nav button .ic{font-size:20px}nav button:last-child{margin-top:auto}
+nav button:hover{background:var(--ctl)}nav button[aria-current]{background:var(--ctl);color:var(--t1)}
+nav button[aria-current]::before{content:"";position:absolute;left:0;top:50%;width:3px;height:24px;margin-top:-12px;border-radius:2px;background:var(--accent)}
+main{flex:1;min-width:0;display:flex;flex-direction:column;padding:16px 20px 20px;background:var(--layer);border:solid var(--edge);border-width:1px 0 0 1px;border-radius:8px 0 0 0}
+header{display:flex;align-items:center;gap:12px;min-height:48px;margin-bottom:12px;flex:none}
+header>div{flex:1;min-width:0}
+h1{margin:0;font:600 24px/32px "Segoe UI Variable Display","Segoe UI",sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sub{font-size:12px;line-height:16px;color:var(--t2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sw{flex:none;width:40px;height:20px;border-radius:10px;border:1px solid var(--strong);background:#00000019;padding:0;position:relative}
+.sw::after{content:"";position:absolute;left:3px;top:3px;width:12px;height:12px;border-radius:6px;background:var(--t2)}
+.sw[aria-checked=true]{background:var(--accent);border-color:var(--accent)}.sw[aria-checked=true]::after{left:23px;background:#000}
+.card{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--card);border-radius:8px}
+.charts{display:flex;gap:8px;height:148px;margin-bottom:8px;flex:none}
+.charts .card{padding:10px 14px 12px}.charts .card:last-child{flex:0 0 232px}
+.lg{display:flex;gap:18px;font-size:12px;line-height:16px;color:var(--t2);margin-bottom:8px;white-space:nowrap}
+.lg b{font-weight:600;color:var(--t1);font-variant-numeric:tabular-nums}
+.lg i{display:inline-block;width:8px;height:8px;border-radius:4px;margin-right:6px}.lg .end{margin-left:auto}
+#graph{flex:1;min-height:0;width:100%;display:block}
+#cores{flex:1;min-height:0;display:flex;gap:3px;align-items:stretch}
+#cores div{flex:1;min-width:2px;max-width:22px;border-radius:2px;background:var(--ctl);display:flex;align-items:flex-end;overflow:hidden}
+#cores i{display:block;width:100%;background:var(--accent)}
+.r{display:grid;grid-template-columns:1fr 62px 76px 84px 62px 150px 32px;gap:10px;align-items:center;padding:0 16px}
+.head{height:34px;flex:none;font-size:12px;color:var(--t2);border-bottom:1px solid var(--line)}
+.head button{border:0;background:none;padding:4px 0;color:inherit}.head button:hover{color:var(--t1)}
+.head [aria-sort]{color:var(--t1)}.head [aria-sort]::after{content:"";display:inline-block;margin-left:5px;vertical-align:3px;border:solid transparent;border-width:0 3.5px 4px;border-bottom-color:currentColor}
+.head [aria-sort=descending]::after{border-width:4px 3.5px 0;border-top-color:currentColor;border-bottom-color:transparent}
+.n{text-align:right;font-variant-numeric:tabular-nums}.n.z{color:var(--t4)}
+#list{flex:1;min-height:0;overflow-y:auto;padding-bottom:4px}
+#list .r{min-height:42px;padding-right:6px}#list .r:hover{background:var(--press)}
+#list>p{margin:0;padding:16px;color:var(--t2)}
+.nm{min-width:0}.nm b,.nm small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nm b{font-weight:400;line-height:18px}.nm small{font-size:12px;line-height:15px;color:var(--t2)}
+.more{width:32px;height:32px;border:0;border-radius:4px;background:none;color:var(--t2)}.more:hover{background:var(--hover)}
+.find{width:190px;height:32px;padding:0 11px;border-radius:4px;border:1px solid var(--edge);border-bottom-color:var(--strong);background:var(--ctl);color:var(--t1);font:inherit;user-select:text}
+.find::placeholder{color:var(--t2)}.find:focus{outline:none;border-bottom:2px solid var(--accent);background:#1e1e1e}
+.combo{width:100%;display:flex;align-items:center;gap:8px;height:32px;padding:0 11px;border-radius:4px;border:1px solid var(--edge);
+  background:var(--ctl);background-clip:padding-box;text-align:left}
+.combo:hover{background-color:var(--hover)}.combo span{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.combo .ic{font-size:12px;color:var(--t2)}
+.fixed{padding:0 12px;color:var(--t2)}
+.fly{position:absolute;z-index:30;background:var(--fly);border-radius:8px;box-shadow:0 8px 16px #00000042,inset 0 0 0 1px #ffffff0f;padding:4px}
+.it{position:relative;display:block;width:100%;padding:6px 12px;border:0;border-radius:4px;background:none;text-align:left}
+.it small{display:block;font-size:12px;line-height:16px;color:var(--t2)}
+.it.ck{padding-left:36px}.it.ck.on::after{content:"\E73E";font:14px/20px "Segoe Fluent Icons","Segoe MDL2 Assets";position:absolute;left:12px;top:6px}
+.fly hr{border:0;border-top:1px solid var(--edge);margin:4px -4px}
+.it:hover,.it.on:not(.ck){background:var(--ctl)}
+.it.on:not(.ck)::before{content:"";position:absolute;left:0;top:50%;width:3px;height:16px;margin-top:-8px;border-radius:2px;background:var(--accent)}
+.set{display:flex;align-items:center;gap:16px;min-height:56px;padding:10px 16px;margin-bottom:4px;background:var(--card);border-radius:4px}
+.set>.ic{font-size:20px}.set>div{flex:1;min-width:0}.set small{display:block;font-size:12px;line-height:16px;color:var(--t2)}
+.set .combo{width:160px;flex:none}
+.btn{height:32px;padding:0 14px;border-radius:4px;border:1px solid var(--edge);background:var(--ctl);background-clip:padding-box;white-space:nowrap;flex:none}
+.btn .ic{font-size:14px;margin-right:8px;vertical-align:-1px}
+.btn:hover{background-color:var(--hover)}.btn:active{background-color:var(--press);color:var(--t2)}.btn:disabled{color:var(--t4);background:var(--press)}
+.btn.go{background:var(--accent);border-color:transparent;color:#000}.btn.go:hover{opacity:.9}
+.scroll{flex:1;min-height:0;overflow-y:auto;margin-right:-14px;padding-right:14px}
+.mem{flex:none;padding:16px;margin-bottom:8px}
+.stack{display:flex;gap:2px;height:28px;border-radius:4px;overflow:hidden;margin-bottom:12px}.stack i{min-width:2px}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.keys span{display:block;font-size:12px;line-height:16px;color:var(--t2)}
+.keys i{display:inline-block;width:8px;height:8px;border-radius:4px;margin-right:6px}.keys b{font:600 18px/26px "Segoe UI Variable Display","Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+.top{display:grid;grid-template-columns:150px 1fr 70px;gap:12px;align-items:center;height:26px}.top span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.top div{height:6px;border-radius:3px;background:var(--ctl)}.top div i{display:block;height:100%;border-radius:3px;background:var(--accent)}
+h2{margin:0 0 8px;font:600 14px/20px "Segoe UI Variable Text","Segoe UI",sans-serif}
+.ev{display:grid;grid-template-columns:76px 1fr;gap:12px;padding:9px 16px;border-bottom:1px solid var(--line)}.ev time{color:var(--t2);font-variant-numeric:tabular-nums}
+.veil{position:absolute;inset:0;z-index:40;background:#0000004d;display:flex;align-items:center;justify-content:center}
+.dlg{width:440px;border-radius:8px;background:var(--fly);box-shadow:0 32px 64px #0000005e,inset 0 0 0 1px #ffffff14;overflow:hidden}
+.dlg>div{padding:22px 24px}.dlg h3{margin:0 0 10px;font:600 20px/28px "Segoe UI Variable Display","Segoe UI",sans-serif}.dlg p{margin:0;color:var(--t2)}
+.dlg footer{display:flex;gap:8px;padding:20px 24px;background:#202020}.dlg footer .btn{flex:1}
+.pick{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin:14px 0 10px;max-height:190px;overflow-y:auto}
+.pick button{height:32px;border-radius:4px;border:1px solid var(--edge);background:var(--ctl);font-variant-numeric:tabular-nums}.pick button[aria-pressed=true]{background:var(--accent);color:#000}
+.quick{display:flex;gap:6px}
+#toast{position:absolute;z-index:50;left:50%;bottom:28px;transform:translateX(-50%);max-width:80%;padding:10px 16px;border-radius:6px;background:var(--fly);box-shadow:0 8px 16px #00000042,inset 0 0 0 1px #ffffff1a}
+::-webkit-scrollbar{width:10px;background:transparent}::-webkit-scrollbar-button{display:none}
+::-webkit-scrollbar-thumb{background:var(--strong);background-clip:padding-box;border:4px solid transparent;border-radius:5px}
+::-webkit-scrollbar-thumb:hover{border-width:2px}
+</style>
+</head>
+<body>
+<div class="bar">
+  <div class="drag pywebview-drag-region"><svg width="16" height="16" viewBox="0 0 16 16"><rect width="16" height="16" rx="3.6" fill="#fff"/><g fill="#202020"><rect x="3" y="4" width="10" height="2" rx="1"/><rect x="3" y="7" width="7" height="2" rx="1"/><rect x="3" y="10" width="4" height="2" rx="1"/></g></svg>Poptimizer</div>
+  <button id="b-min" data-tt="minimize"><i class="ic">&#xE921;</i></button>
+  <button class="x" id="b-x" data-tt="hide"><i class="ic">&#xE8BB;</i></button>
+</div>
+<div class="shell">
+  <nav>
+    <button data-p="apps"><i class="ic">&#xE71D;</i><span data-t="apps"></span></button>
+    <button data-p="mem"><i class="ic">&#xE950;</i><span data-t="memory"></span></button>
+    <button data-p="log"><i class="ic">&#xE81C;</i><span data-t="log"></span></button>
+    <button data-p="set"><i class="ic">&#xE713;</i><span data-t="settings"></span></button>
+  </nav>
+  <main id="p-apps">
+    <header>
+      <div><h1 id="title"></h1><div id="sub"></div></div>
+      <input class="find" id="find" spellcheck="false"><button class="combo" id="show" style="width:130px;flex:none"><span></span><i class="ic">&#xE70D;</i></button>
+      <button class="sw" id="on" role="switch" aria-checked="false" aria-labelledby="title"></button>
+    </header>
+    <div class="charts">
+      <div class="card">
+        <div class="lg"><span><i style="background:var(--accent)"></i>CPU <b id="v-cpu"></b></span><span><i style="background:var(--ram)"></i>RAM <b id="v-ram"></b></span><span><i style="background:var(--ok)"></i><span data-t="smooth"></span> <b id="v-smooth"></b></span><span class="end" id="v-when"></span></div>
+        <canvas id="graph"></canvas>
+      </div>
+      <div class="card"><div class="lg"><span id="v-cores"></span></div><div id="cores"></div></div>
+    </div>
+    <div class="card">
+      <div class="r head" id="head"><span><button data-s="name" data-t="app"></button></span><span class="n"><button data-s="cpu">CPU</button></span><span class="n"><button data-s="ram">RAM</button></span><span class="n"><button data-s="disk" data-t="disk"></button></span><span class="n"><button data-s="threads" data-t="threads"></button></span><span style="padding-left:12px" data-t="rule"></span><span></span></div>
+      <div id="list"></div>
+    </div>
+  </main>
+  <main id="p-mem" hidden>
+    <header><div><h1 data-t="memory"></h1></div></header>
+    <div class="scroll">
+      <div class="card mem"><div class="stack" id="stack"></div><div class="keys" id="keys"></div></div>
+      <div class="set"><i class="ic">&#xE74D;</i><div><span data-t="trimAll"></span></div><button class="btn" data-do="trim" data-t="clean"></button></div>
+      <div class="set"><i class="ic">&#xE7B8;</i><div><span data-t="standbyDo"></span><small data-t="standbyDoS"></small></div><button class="btn" data-do="standby"><i class="ic">&#xEA18;</i><span data-t="clean"></span></button></div>
+      <div class="set"><i class="ic">&#xE74E;</i><div><span data-t="modifiedDo"></span></div><button class="btn" data-do="modified"><i class="ic">&#xEA18;</i><span data-t="write"></span></button></div>
+      <div class="set"><i class="ic">&#xE895;</i><div><span id="l-t" data-t="autotrim"></span></div><button class="sw" id="s-trim" role="switch" aria-labelledby="l-t"></button></div>
+      <div class="card mem" style="margin:4px 0 0"><h2 data-t="topRam"></h2><div id="top"></div></div>
+    </div>
+  </main>
+  <main id="p-log" hidden>
+    <header><div><h1 data-t="log"></h1></div></header>
+    <div class="card"><div class="scroll" id="events" style="margin:0;padding:0"></div></div>
+  </main>
+  <main id="p-set" hidden>
+    <header><div><h1 data-t="settings"></h1></div></header>
+    <div class="set"><i class="ic">&#xE945;</i><div><span id="l-p" data-t="plan"></span></div><button class="sw" id="s-plan" role="switch" aria-labelledby="l-p"></button></div>
+    <div class="set"><i class="ic">&#xE7E8;</i><div><span id="l-a" data-t="autostart"></span></div><button class="sw" id="s-auto" role="switch" aria-labelledby="l-a"></button></div>
+    <div class="set"><i class="ic">&#xE774;</i><div data-t="language"></div><button class="combo" id="s-lang"><span></span><i class="ic">&#xE70D;</i></button></div>
+  </main>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const TX={
+en:{settings:'Settings',apps:'Apps',minimize:'Minimize',hide:'Hide',app:'App',rule:'Rule',language:'Language',plan:'High performance while gaming',autostart:'Start with Windows',
+  watch:'Watching',paused:'Paused',gaming:'Gaming: {0}',eased:'Lowered: {0}',
+  auto:'Automatic',keep:'Leave alone',idle:'Lowest',low:'Low',high:'High',game:'Game',system:'Windows',
+  isFull:'Full screen',closed:'Not running',empty:'Loading',none:'No results',
+  memory:'Memory',log:'Activity',disk:'Disk',threads:'Threads',smooth:'Smoothness',ago:'{0} s ago',ncores:'{0} threads',find:'Search',mine:'My apps',all:'All',
+  stEased:'Lowered',onCores:'{0}/{1} threads',isAwake:'Keeps PC awake',isBlocked:'Blocked',
+  more:'More',prio:'Priority',pick:'CPU threads',awake:'Keep PC awake',trim:'Free up RAM',block:'Block',where:'Open file location',end:'End app',
+  pickAll:'All',pickA:'First half',pickB:'Second half',save:'Save',cancel:'Cancel',
+  endQ:'End {0}?',endS:'Unsaved work will be lost.',blockQ:'Block {0}?',blockS:'It will close every time it opens. Unsaved work will be lost.',
+  freed:'{0} freed',wrote:'{0} written',freed0:'Nothing to free',failed:'Windows did not allow this',ended:'{0} ended',noWhere:'File not found',adminNo:'Needs administrator permission',
+  inuse:'In use',modified:'Modified',standby:'Standby',free:'Free',
+  clean:'Free up',write:'Write',trimAll:'Background apps',standbyDo:'Standby',standbyDoS:'Only if a game stutters and Free is near 0',modifiedDo:'Modified',
+  autotrim:'Free up at 85% RAM',topRam:'Most RAM',noEvents:'Nothing yet',
+  e_game_on:'{0} opened',e_game_off:'{0} closed',e_eased:'Lowered {0}',e_restored:'Restored {0}',e_denied:'Windows blocked changes to {0}',
+  e_blocked:'Blocked {0}',e_ended:'Ended {0}',e_plan_on:'High performance on',e_plan_off:'High performance off',e_trimmed:'Freed RAM from {0}',e_trimmed_all:'Freed RAM from background apps',
+  e_autotrim:'RAM at 85%, freed background apps',e_cleared_standby:'Cleared standby',e_cleared_modified:'Wrote modified to disk'},
+vi:{settings:'Cài đặt',apps:'Ứng dụng',minimize:'Thu nhỏ',hide:'Ẩn',app:'Ứng dụng',rule:'Quy tắc',language:'Ngôn ngữ',plan:'Hiệu năng cao khi chơi game',autostart:'Mở cùng Windows',
+  watch:'Đang canh máy',paused:'Đang tắt',gaming:'Đang chơi: {0}',eased:'Đang hạ: {0}',
+  auto:'Tự động',keep:'Để yên',idle:'Thấp nhất',low:'Thấp',high:'Cao',game:'Game',system:'Windows',
+  isFull:'Toàn màn hình',closed:'Chưa mở',empty:'Đang tải',none:'Không có kết quả',
+  memory:'Bộ nhớ',log:'Nhật ký',disk:'Ổ đĩa',threads:'Luồng',smooth:'Độ mượt',ago:'{0} giây trước',ncores:'{0} luồng',find:'Tìm',mine:'Ứng dụng',all:'Tất cả',
+  stEased:'Đang hạ',onCores:'{0}/{1} luồng',isAwake:'Giữ máy thức',isBlocked:'Đã chặn',
+  more:'Thêm',prio:'Ưu tiên',pick:'Luồng CPU',awake:'Giữ máy thức',trim:'Dọn RAM',block:'Chặn',where:'Mở thư mục',end:'Đóng ứng dụng',
+  pickAll:'Tất cả',pickA:'Nửa đầu',pickB:'Nửa sau',save:'Lưu',cancel:'Huỷ',
+  endQ:'Đóng {0}?',endS:'Phần chưa lưu sẽ mất.',blockQ:'Chặn {0}?',blockS:'Cứ mở là bị đóng. Phần chưa lưu sẽ mất.',
+  freed:'Đã dọn {0}',wrote:'Đã ghi {0}',freed0:'Không còn gì để dọn',failed:'Windows không cho phép',ended:'Đã đóng {0}',noWhere:'Không tìm thấy file',adminNo:'Cần quyền quản trị',
+  inuse:'Đang dùng',modified:'Chờ ghi',standby:'Nhớ sẵn',free:'Trống',
+  clean:'Dọn',write:'Ghi',trimAll:'Ứng dụng nền',standbyDo:'Nhớ sẵn',standbyDoS:'Chỉ dọn khi game khựng và Trống gần 0',modifiedDo:'Chờ ghi',
+  autotrim:'Tự dọn khi RAM đầy 85%',topRam:'Dùng nhiều RAM nhất',noEvents:'Chưa có gì',
+  e_game_on:'Mở {0}',e_game_off:'Thoát {0}',e_eased:'Hạ {0}',e_restored:'Trả lại {0}',e_denied:'Windows không cho đổi {0}',
+  e_blocked:'Chặn {0}',e_ended:'Đóng {0}',e_plan_on:'Bật hiệu năng cao',e_plan_off:'Tắt hiệu năng cao',e_trimmed:'Dọn RAM của {0}',e_trimmed_all:'Dọn RAM ứng dụng nền',
+  e_autotrim:'RAM đầy 85%, dọn ứng dụng nền',e_cleared_standby:'Dọn vùng nhớ sẵn',e_cleared_modified:'Ghi vùng chờ ghi xuống ổ'}};
+let L='en',ST=null,C={},ready=false,PAGE='apps';
+const t=(k,...a)=>TX[L][k].replace(/\{(\d)\}/g,(_,i)=>a[i]);
+const PY=async(f,...a)=>{try{return await window.pywebview.api[f](...a)}catch(e){console.warn(f,e);return null}};
+const nice=n=>n.replace(/\.exe$/,'');
+const text=(e,v)=>{if(e.textContent!==v)e.textContent=v};
+
+const size=b=>b>=1073741824?(b/1073741824).toFixed(1)+' GB':Math.round(b/1048576)+' MB';
+const make=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e};
+
+/* ---------------- menu, hộp hỏi, câu báo ---------------- */
+let fly=null,flyBack=null;
+const shut=()=>{if(!fly)return;fly.remove();fly=null;flyBack&&flyBack.isConnected&&flyBack.focus({preventScroll:true})};
+// at: phần tử hoặc {x,y} · mỗi mục: null (vạch ngăn) hoặc {n:tên, s:chú thích, on, ck:kiểu dấu tích, go}
+function menu(at,items,w){
+  shut();flyBack=document.activeElement;fly=make('div','fly');fly.onpointerdown=e=>e.stopPropagation();
+  items.forEach(i=>{if(!i){fly.append(make('hr'));return}
+    const b=make('button','it'+(i.ck?' ck':'')+(i.on?' on':''),i.n);if(i.s)b.append(make('small','',i.s));b.onclick=()=>{shut();i.go()};fly.append(b)});
+  document.body.append(fly);
+  const b=document.body.getBoundingClientRect(),r=at.getBoundingClientRect?at.getBoundingClientRect():{left:at.x,top:at.y,width:0};
+  w=Math.max(r.width,w||0);fly.style.width=w+'px';fly.style.left=Math.max(8,Math.min(r.left-b.left,b.width-w-8))+'px';
+  fly.style.top=Math.max(40,Math.min(r.top-b.top,b.height-fly.offsetHeight-8))+'px';
+  (fly.querySelector('.it.on')||fly.querySelector('.it')).focus({preventScroll:true,focusVisible:false});
+}
+let veil=null;const closeAsk=()=>{veil&&veil.remove();veil=null};
+function ask(title,body,go,put){
+  closeAsk();veil=make('div','veil');const d=make('div','dlg'),m=make('div'),f=make('footer');d.setAttribute('role','dialog');
+  m.append(make('h3','',title),...body);const ok=make('button','btn go',go),no=make('button','btn',t('cancel'));
+  ok.onclick=()=>{closeAsk();put()};no.onclick=closeAsk;f.append(ok,no);d.append(m,f);veil.append(d);document.body.append(veil);no.focus({focusVisible:false});return ok;
+}
+let toastT=null;
+function toast(msg){let e=$('toast');if(!e){e=make('div');e.id='toast';e.setAttribute('role','status');document.body.append(e)}
+  e.textContent=msg;clearTimeout(toastT);toastT=setTimeout(()=>e.remove(),3500)}
+addEventListener('pointerdown',shut);addEventListener('blur',shut);
+addEventListener('contextmenu',e=>e.preventDefault());
+addEventListener('keydown',e=>{
+  if(e.key==='Escape'){fly?shut():closeAsk();return}
+  if(fly&&(e.key==='ArrowDown'||e.key==='ArrowUp')){e.preventDefault();const b=[...fly.querySelectorAll('.it')],i=b.indexOf(document.activeElement);
+    b[(i+(e.key==='ArrowDown'?1:-1)+b.length)%b.length].focus()}
+});
+
+/* ---------------- công cụ cho từng app ---------------- */
+const act=async(f,...a)=>{const r=await PY(f,...a);refresh();return r};
+const rules=(at,a)=>menu(at,['auto','keep','idle','low','high','game'].map(k=>({n:t(k),on:a.kind===k,go:()=>act('set_rule',a.name,k)})),150);
+const said=b=>toast(b===null||b<0?t('failed'):b>1048576?t('freed',size(b)):t('freed0'));
+function tools(at,a){
+  const nm=nice(a.name),game=a.kind==='game',sys=a.kind==='system',i=[];
+  if(!a.fixed)i.push({n:t('prio')+': '+t(a.kind),ck:1,go:()=>rules(at,a)});
+  if(!sys&&!game)i.push({n:t('pick'),ck:1,on:a.cores.length>0,go:()=>pick(a)});
+  if(!sys)i.push({n:t('awake'),ck:1,on:a.awake,go:()=>act('set_flag',a.name,'awake',!a.awake)});
+  if(!sys&&!game)i.push({n:t('block'),ck:1,on:a.block,go:()=>a.block?act('set_flag',a.name,'block',false):
+    ask(t('blockQ',nm),[make('p','',t('blockS'))],t('block'),()=>act('set_flag',a.name,'block',true))});
+  if(a.run){
+    if(i.length)i.push(null);
+    if(!sys&&!game)i.push({n:t('trim'),ck:1,go:async()=>said(await act('trim',a.name))});
+    i.push({n:t('where'),ck:1,go:async()=>{if(!await PY('locate',a.name))toast(t('noWhere'))}});
+    if(!sys&&!game)i.push(null,{n:t('end'),ck:1,go:()=>ask(t('endQ',nm),[make('p','',t('endS'))],t('end'),async()=>toast(await act('end_app',a.name)?t('ended',nm):t('failed')))});
+  }
+  if(i.length)menu(at,i,230);
+}
+function pick(a){
+  const n=ST.ncores,on=new Set(a.cores.length?a.cores:[...Array(n).keys()]),g=make('div','pick'),q=make('div','quick'),h=Math.ceil(n/2);let ok;
+  const show=()=>{[...g.children].forEach((b,i)=>b.setAttribute('aria-pressed',on.has(i)));ok&&(ok.disabled=!on.size)};
+  for(let i=0;i<n;i++){const b=make('button','',i+1);b.onclick=()=>{on.has(i)?on.delete(i):on.add(i);show()};g.append(b)}
+  for(const [k,from,to] of [['pickAll',0,n],['pickA',0,h],['pickB',h,n]]){const b=make('button','btn',t(k));b.onclick=()=>{on.clear();for(let i=from;i<to;i++)on.add(i);show()};q.append(b)}
+  ok=ask(t('pick')+': '+nice(a.name),[g,q],t('save'),()=>act('set_cores',a.name,on.size===n?[]:[...on]));show();
+}
+
+/* ---------------- biểu đồ ---------------- */
+const SPAN=300;let H=[],SEQ=0,at=null;                      // H: [CPU, RAM, độ mượt, có đang hạ app nào]
+function graph(){
+  const c=$('graph'),w=c.clientWidth,h=c.clientHeight,k=devicePixelRatio||1;if(!w)return;
+  if(c.width!==Math.round(w*k)||c.height!==Math.round(h*k)){c.width=Math.round(w*k);c.height=Math.round(h*k)}
+  const g=c.getContext('2d'),css=getComputedStyle(document.documentElement),col=v=>css.getPropertyValue(v).trim();
+  g.setTransform(k,0,0,k,0,0);g.clearRect(0,0,w,h);
+  const d=H.slice(-SPAN),X=i=>w-(d.length-1-i)*w/(SPAN-1),Y=v=>h-1.5-v*(h-3)/100;
+  g.strokeStyle='#ffffff12';g.lineWidth=1;g.beginPath();for(const v of [0,25,50,75,100]){const y=Math.round(Y(v))+.5;g.moveTo(0,y);g.lineTo(w,y)}g.stroke();
+  g.fillStyle='#ffffff12';for(let i=0,j;i<d.length;i=j+1){j=i;if(!d[i][3])continue;while(j<d.length&&d[j][3])j++;g.fillRect(X(i),0,X(j-1)-X(i)+1,h)}
+  const line=(j,color,fill)=>{if(d.length<2)return;g.beginPath();d.forEach((p,i)=>i?g.lineTo(X(i),Y(p[j])):g.moveTo(X(i),Y(p[j])));
+    g.strokeStyle=color;g.lineWidth=1.5;g.lineJoin='round';g.stroke();
+    if(fill){g.lineTo(w,h);g.lineTo(X(0),h);g.globalAlpha=.16;g.fillStyle=color;g.fill();g.globalAlpha=1}};
+  line(1,col('--ram'));line(2,col('--ok'));line(0,col('--accent'),true);
+  let p=d[d.length-1],when='';
+  if(at!==null&&d.length){const i=Math.max(0,Math.min(d.length-1,Math.round(d.length-1-(w-at)/w*(SPAN-1))));p=d[i];when=t('ago',d.length-1-i);
+    g.strokeStyle='#ffffff8b';g.lineWidth=1;g.beginPath();g.moveTo(Math.round(X(i))-.5,0);g.lineTo(Math.round(X(i))-.5,h);g.stroke()}
+  if(p){text($('v-cpu'),p[0]+'%');text($('v-ram'),p[1]+'%');text($('v-smooth'),p[2]+'%')}text($('v-when'),when);
+}
+$('graph').onpointermove=e=>{at=e.offsetX;graph()};$('graph').onpointerleave=()=>{at=null;graph()};
+function bars(c){
+  const b=$('cores');if(b.children.length!==c.length){b.textContent='';c.forEach(()=>{const d=make('div');d.append(make('i'));b.append(d)})}
+  c.forEach((v,i)=>{b.children[i].firstChild.style.height=v+'%';b.children[i].title=(i+1)+': '+v+'%'});
+}
+
+/* ---------------- bảng ứng dụng ---------------- */
+const rows=new Map();                       // tên app → dòng đang hiện; dùng lại để không vẽ lại cả bảng
+let sort='cpu',down=true,all=false;
+function row(name){
+  const r=make('div','r');r.innerHTML='<div class="nm"><b></b><small></small></div><span class="n"></span><span class="n"></span><span class="n"></span><span class="n"></span><div></div><button class="more"><i class="ic">&#xE712;</i></button>';
+  r.querySelector('.nm').title=name;const m=r.lastChild;m.title=t('more');m.onclick=()=>tools(m,r.a);
+  r.oncontextmenu=e=>{e.preventDefault();e.stopPropagation();tools({x:e.clientX,y:e.clientY},r.a)};
+  return r;
+}
+function cell(r,a){                         // cột quy tắc: ô chọn, hoặc chữ nếu là Windows hay game có sẵn
+  const box=r.children[5];if(r.fixed===a.fixed)return;r.fixed=a.fixed;box.textContent='';box.className=a.fixed?'fixed':'';
+  if(!a.fixed){const c=make('button','combo');c.innerHTML='<span></span><i class="ic">&#xE70D;</i>';c.onclick=()=>rules(c,r.a);box.append(c)}
+}
+function note(a){
+  const n=[];if(!a.run)n.push(t('closed'));if(a.state==='eased')n.push(t('stEased'));else if(a.state==='full'&&a.kind==='auto')n.push(t('isFull'));
+  if(a.cores.length)n.push(t('onCores',a.cores.length,ST.ncores));if(a.awake)n.push(t('isAwake'));if(a.block)n.push(t('isBlocked'));return n.join(' · ');
+}
+function table(s){
+  const list=$('list'),q=$('find').value.trim().toLowerCase(),seen=new Set();
+  const show=s.apps.filter(a=>(all||a.kind!=='system')&&nice(a.name).includes(q));
+  show.sort((a,b)=>(b.run-a.run)||(sort==='name'?a.name.localeCompare(b.name):b[sort]-a[sort])*(sort==='name'===down?-1:1)||a.name.localeCompare(b.name));
+  if(!show.length){rows.clear();list.replaceChildren(make('p','',t(s.apps.length?'none':'empty')));return}
+  if(!rows.size)list.textContent='';
+  const still=list.matches(':hover');       // chuột đang ở trong bảng thì giữ nguyên thứ tự, khỏi bấm nhầm dòng
+  show.forEach((a,i)=>{
+    let r=rows.get(a.name);const fresh=!r;if(fresh)rows.set(a.name,r=row(a.name));
+    seen.add(a.name);r.a=a;cell(r,a);
+    text(r.querySelector('b'),nice(a.name)+(a.count>1?' ('+a.count+')':''));
+    const sm=r.querySelector('small'),tx=note(a);text(sm,tx);sm.hidden=!tx;
+    const n=r.querySelectorAll('.n'),mb=a.disk/1048576;
+    [[a.cpu.toFixed(1)+'%',a.cpu<.05],[size(a.ram),!a.ram],[mb<.05?'0 MB/s':mb.toFixed(1)+' MB/s',mb<.05],[a.threads,!a.threads]].forEach(([v,z],j)=>{text(n[j],a.run?String(v):'');n[j].classList.toggle('z',z)});
+    text(a.fixed?r.children[5]:r.querySelector('.combo span'),t(a.kind));
+    if(fresh&&still)list.append(r);else if(!still&&list.children[i]!==r)list.insertBefore(r,list.children[i]||null);
+  });
+  rows.forEach((r,n)=>{if(!seen.has(n)){r.remove();rows.delete(n)}});
+}
+function heads(){document.querySelectorAll('#head [data-s]').forEach(b=>b.dataset.s===sort?b.setAttribute('aria-sort',down?'descending':'ascending'):b.removeAttribute('aria-sort'))}
+document.querySelectorAll('#head [data-s]').forEach(b=>b.onclick=()=>{const k=b.dataset.s;down=sort===k?!down:k!=='name';sort=k;heads();resort()});
+const resort=()=>{rows.forEach(r=>r.remove());rows.clear();$('list').scrollTop=0;draw()};
+$('find').oninput=()=>resort();
+$('show').onclick=()=>menu($('show'),[false,true].map(v=>({n:t(v?'all':'mine'),on:all===v,go:()=>{all=v;text($('show').firstChild,t(v?'all':'mine'));resort()}})));
+
+function draw(){
+  const s=ST;if(!s)return;
+  $('on').setAttribute('aria-checked',s.enabled);
+  text($('title'),!s.enabled?t('paused'):s.game?t('gaming',nice(s.game)):t('watch'));
+  const sub=s.error||(s.tamed.length?t('eased',s.tamed.map(nice).join(', ')):'');text($('sub'),sub);$('sub').hidden=!sub;
+  if(PAGE!=='apps')return;
+  graph();bars(s.cores);text($('v-cores'),t('ncores',s.ncores));
+  if(!fly&&!veil)table(s);                  // đang mở menu thì đừng xáo bảng dưới tay người dùng
+}
+
+/* ---------------- bộ nhớ, nhật ký ---------------- */
+const PART=[['inuse','var(--accent)'],['modified','var(--ram)'],['standby','color-mix(in srgb,var(--accent) 38%,#202020)'],['free','#ffffff1f']];
+function memory(m){
+  if(!m)return;const st=$('stack'),ks=$('keys');
+  if(st.children.length!==4){st.textContent=ks.textContent='';PART.forEach(([k,c])=>{const i=make('i');i.style.background=c;st.append(i);
+    const d=make('div'),l=make('span'),o=make('i');o.style.background=c;l.append(o,make('u'));l.lastChild.style.textDecoration='none';d.append(l,make('b'));ks.append(d)})}
+  PART.forEach(([k],i)=>{st.children[i].style.flex=m[k]+' 0 0';st.children[i].title=t(k)+' '+size(m[k]);text(ks.children[i].querySelector('u'),t(k));text(ks.children[i].querySelector('b'),size(m[k]))});
+  const max=m.top.length?m.top[0][1]:1;
+  $('top').replaceChildren(...m.top.map(([n,b])=>{const r=make('div','top'),d=make('div'),i=make('i');i.style.width=b*100/max+'%';d.append(i);r.append(make('span','',nice(n)),d,make('span','n',size(b)));return r}));
+}
+document.querySelectorAll('[data-do]').forEach(b=>b.onclick=async()=>{
+  const k=b.dataset.do;b.disabled=true;const r=k==='trim'?await PY('trim'):await PY('clear_list',k);b.disabled=false;
+  k!=='trim'&&(r===null||r<0)?toast(t('adminNo')):k==='modified'&&r>1048576?toast(t('wrote',size(r))):said(r);refresh();
+});
+let evKey='';
+function events(l){
+  if(!l)return;const key=L+JSON.stringify(l);if(key===evKey)return;evKey=key;
+  if(!l.length){$('events').replaceChildren(make('p','ev',''));$('events').firstChild.append(make('span','',''),make('span','',t('noEvents')));$('events').firstChild.style.margin=0;return}
+  $('events').replaceChildren(...l.map(([at,code,n,times])=>{const r=make('div','ev'),d=new Date(at*1000);
+    r.append(make('time','',d.toLocaleTimeString('en-GB')),make('span','',t('e_'+code+(code==='trimmed'&&!n?'_all':''),nice(n))+(times>1?' ('+times+')':'')));return r}));
+}
+
+// Đang nhìn: mỗi giây. Đang làm việc khác: 5 giây. Bị ẩn: dừng hẳn.
+let timer=null,busy=false;
+async function refresh(){
+  clearTimeout(timer);if(!ready||busy)return;busy=true;
+  try{
+    const s=await PY('get_status',SEQ);
+    if(s){H=(s.seq<SEQ?[]:H).concat(s.hist).slice(-600);SEQ=s.seq;ST=s;draw()}
+    if(PAGE==='mem')memory(await PY('get_memory'));if(PAGE==='log')events(await PY('get_events'));
+  }finally{busy=false}
+  clearTimeout(timer);if(!document.hidden)timer=setTimeout(refresh,document.hasFocus()?1000:5000);
+}
+function lang(){
+  document.documentElement.lang=L;
+  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
+  document.querySelectorAll('[data-tt]').forEach(e=>e.title=t(e.dataset.tt));
+  $('s-lang').querySelector('span').textContent={en:'English',vi:'Tiếng Việt'}[L];
+  $('find').placeholder=t('find');$('find').setAttribute('aria-label',t('find'));$('show').firstChild.textContent=t(all?'all':'mine');rows.forEach(r=>r.lastChild.title=t('more'));draw();
+}
+let fitted=false;
+async function fit(){for(let i=0;i<4&&!fitted;i++){fitted=await PY('fit',innerWidth,innerHeight);if(fitted===null)return;if(!fitted)await new Promise(o=>setTimeout(o,250))}}
+const sw=(id,get,put)=>{const e=$(id);e.setAttribute('aria-checked',!!get());e.onclick=async()=>{await put(!get());e.setAttribute('aria-checked',!!get())}};
+async function init(){
+  C=await PY('get_config')||{};L=TX[C.lang]?C.lang:'en';if(C.accent)document.documentElement.style.setProperty('--accent',C.accent);
+  $('on').onclick=async()=>{if(!ST)return;await PY('set_option','enabled',!ST.enabled);ST.enabled=!ST.enabled;draw();setTimeout(refresh,1200)};
+  sw('s-plan',()=>C.plan,async v=>{C.plan=v;await PY('set_option','plan',v)});
+  sw('s-trim',()=>C.autotrim,async v=>{C.autotrim=v;await PY('set_option','autotrim',v)});
+  sw('s-auto',()=>C.autostart,async v=>{C.autostart=await PY('set_autostart',v)});
+  $('s-lang').onclick=()=>menu($('s-lang'),[['en','English'],['vi','Tiếng Việt']].map(([v,n])=>({n,on:v===L,go:()=>{L=v;PY('set_option','lang',v);lang()}})));
+  ready=true;lang();refresh();fit();
+}
+function page(p){
+  shut();PAGE=p;['apps','mem','log','set'].forEach(k=>$('p-'+k).hidden=k!==p);
+  document.querySelectorAll('nav [data-p]').forEach(b=>b.dataset.p===p?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  draw();refresh();
+}
+document.querySelectorAll('nav [data-p]').forEach(b=>b.onclick=()=>page(b.dataset.p));
+$('b-min').onclick=()=>PY('minimize');$('b-x').onclick=()=>PY('close');
+addEventListener('focus',refresh);document.addEventListener('visibilitychange',()=>{refresh();if(ready&&!document.hidden)fit()});
+lang();heads();page('apps');
+window.pywebview&&window.pywebview.api&&window.pywebview.api.get_config?init():addEventListener('pywebviewready',init,{once:true});
+</script>
+</body>
+</html>

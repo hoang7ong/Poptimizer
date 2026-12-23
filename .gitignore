@@ -1,0 +1,17 @@
+# Per-machine data
+config.json
+dang-doi.json
+*.log
+
+# Build output
+__pycache__/
+build/
+dist/
+Output/
+build-log.txt
+
+# Personal publish helper
+/DAY-LEN-GITHUB.bat
+/CHAY-THU.bat
+/ket-qua-thu.txt
+/tools/github.py

@@ -1,0 +1,44 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  APP_VERSION: 0.1.${{ github.run_number }}
+
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: python tools/build.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: build-log
+          path: build-log.txt
+          retention-days: 7
+      - name: Publish release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v$APP_VERSION"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" Output/Poptimizer-Setup.exe --clobber
+          else
+            # A build with warnings becomes a pre-release
+            pre=""
+            if grep -q "CANH BAO" build-log.txt; then pre="--prerelease"; fi
+            gh release create "$tag" Output/Poptimizer-Setup.exe --target "$GITHUB_SHA" $pre \
+              --title "Poptimizer $APP_VERSION" --notes-file .github/release-notes.md
+          fi
