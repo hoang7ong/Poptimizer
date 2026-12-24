@@ -268,7 +268,7 @@ en:{settings:'Settings',apps:'Apps',minimize:'Minimize',hide:'Close',app:'App',r
   p_off:'Power mode unchanged (off in Settings)',
   p_saver:'Power mode set to Power saver',
   p_high:'Power mode set to High performance',
-  p_split:'Power mode unchanged, required by this CPU to schedule games correctly',
+  p_split:'Power mode unchanged, best for this CPU',
   p_battery:'Power mode unchanged while on battery',
   p_none:'Power mode unchanged, the required plan is not on this PC',
   p_wait:'High performance turns on when a game opens',
@@ -483,7 +483,7 @@ vi:{settings:'Cài đặt',apps:'Ứng dụng',minimize:'Thu nhỏ',hide:'Đóng
   p_off:'Giữ nguyên chế độ nguồn (đã tắt trong Cài đặt)',
   p_saver:'Chế độ nguồn: Tiết kiệm điện',
   p_high:'Chế độ nguồn: Hiệu năng cao',
-  p_split:'Giữ nguyên chế độ nguồn để CPU này phân luồng game chính xác',
+  p_split:'Giữ nguyên chế độ nguồn, phù hợp nhất với CPU này',
   p_battery:'Giữ nguyên chế độ nguồn khi dùng pin',
   p_none:'Giữ nguyên chế độ nguồn, máy không có chế độ phù hợp',
   p_wait:'Bật Hiệu năng cao khi mở game',
@@ -704,7 +704,7 @@ const act=async(f,...a)=>{const r=await PY(f,...a);refresh();return r};
 const rules=(at,a)=>menu(at,['auto','keep','idle','low','high','game'].map(k=>({n:t(k),s:t(k+'S'),on:a.kind===k,go:()=>act('set_rule',a.name,k)})),290);
 const said=b=>toast(b===null||b<0?t('failed'):b>1048576?t('freed',size(b)):t('freed0'));
 function tools(at,a){
-  const nm=nice(a.name),game=a.kind==='game',sys=a.kind==='system',i=[];
+  const nm=nice(a.name),game=a.kind==='game'||a.fixed&&a.kind!=='system',sys=a.kind==='system',i=[];
   if(!a.fixed)i.push({n:t('prio')+': '+t(a.kind),ck:1,go:()=>rules(at,a)});
   if(!sys&&!game)i.push({n:t('pick'),s:t('pickS'),ck:1,on:a.cores.length>0,go:()=>pick(a)});
   if(!sys)i.push({n:t('awake'),s:t('awakeS'),ck:1,on:a.awake,go:()=>act('set_flag',a.name,'awake',!a.awake)});

@@ -101,8 +101,8 @@ def _cpu(k):
             raw += buf.raw[:need.value]
     kinds, l3 = parse_topology(raw)
     return {"name": " ".join(name.split()), "kinds": kinds, "threads": k.GetActiveProcessorCount(0xFFFF),
-            # hai cụm nhân mà chỉ một cụm có cache lớn (7950X3D, 9950X3D...): Windows phải tự xếp game vào đúng cụm
-            "split": len(l3) > 1 and max(l3) >= 2 * min(l3)}
+            # Ryzen X3D: High performance không nhanh hơn; loại hai cụm nhân (7950X3D...) còn xếp game sai cụm
+            "split": "X3D" in name.upper() or len(l3) > 1 and max(l3) >= 2 * min(l3)}
 
 
 def _ram(k):

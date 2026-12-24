@@ -551,7 +551,7 @@ class Overlay(threading.Thread):
         if cfg["when"] == "always":
             return pid
         kind = e.kind(name)
-        return pid if kind == "game" or full and kind != "system" and name not in NOT_GAMES else None
+        return pid if e.is_game(name) or full and kind not in ("system", "game") and name not in NOT_GAMES else None
 
     def state(self):
         """Đo FPS: "ok", "denied" chưa có quyền, "error", "" chưa chạy lần nào"""

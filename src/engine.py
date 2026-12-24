@@ -34,6 +34,8 @@ cs2.exe csgo.exe valorant.exe valorant-win64-shipping.exe riotclientservices.exe
 dota2.exe r5apex.exe r5apex_dx12.exe fortniteclient-win64-shipping.exe tslgame.exe overwatch.exe gta5.exe
 rainbowsix.exe cod.exe eldenring.exe bg3.exe bg3_dx11.exe helldivers2.exe trove.exe
 """.split()) | {"league of legends.exe", "marvel-win64-shipping.exe"}
+# App đi kèm game, hay chạy nền cả ngày: không bao giờ đụng như game, nhưng đang mở không có nghĩa là đang chơi
+CLIENTS = {"riotclientservices.exe", "leagueclient.exe", "leagueclientux.exe"}
 
 # Hạ mấy app này là hỏng buổi stream hoặc rè tiếng: mặc định để yên, vẫn đổi được
 KEEP = {"obs64.exe", "obs32.exe", "audiolink.exe", "discord.exe", "streamlabs obs.exe", "voicemeeter.exe",
@@ -95,6 +97,17 @@ class Engine(threading.Thread):
             return "game"
         rule = self.cfg["rules"].get(name)
         return rule if rule in KINDS else "keep" if name in KEEP else "auto"
+
+    def is_game(self, name):
+        return self.kind(name) == "game" and name not in CLIENTS
+
+    def _which(self, mine, front):
+        """Đang chơi game nào: game đang mở trước mặt; không có thì game vừa chơi; không nữa thì game tốn RAM nhất"""
+        ram = {}
+        for p in mine:
+            if self.is_game(p.name):
+                ram[p.name] = ram.get(p.name, 0) + p.ram
+        return front if front in ram else self.playing if self.playing in ram else max(ram, key=ram.get, default="")
 
     def touchable(self, name):
         return self.kind(name) not in ("system", "game")
@@ -165,7 +178,7 @@ class Engine(threading.Thread):
             self.mine, self.front = mine, front
             if front and self.kind(front) != "system":
                 self.last = front
-            game = next((p.name for p in mine if self.kind(p.name) == "game"), "")
+            game = self._which(mine, front)
             if game != self.playing:
                 self.event("game_on", game) if game else self.event("game_off", self.playing)
             self.playing = game
@@ -534,7 +547,7 @@ class Engine(threading.Thread):
                     kind = "system"                          # dịch vụ chạy nền của máy, không phải app của người dùng
                 st = state.get(n, ())
                 apps.append({
-                    "name": n, "kind": kind, "fixed": kind == "system" or n in GAMES, "run": bool(u),
+                    "name": n, "kind": "keep" if n in CLIENTS else kind, "fixed": kind == "system" or n in GAMES, "run": bool(u),
                     "cpu": round(u[0] * 100, 1) if u else 0, "ram": u[1] if u else 0, "disk": round(u[2]) if u else 0,
                     "threads": u[3] if u else 0, "count": u[4] if u else 0,
                     "state": next((x for x in ("eased", "idle", "low", "high") if x in st), "full" if n in self.full else ""),
