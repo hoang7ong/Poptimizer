@@ -39,6 +39,7 @@ def _try(fn):
 class Card:
     HOT = 87                             # nhiệt độ mà guard sẽ trả card về mặc định
     volatile = False                     # chắc chắn mất khi khởi động lại máy thì mới cho giữ sau khi app tắt
+    MORE = 0                             # "perf" được tăng điện tới mấy lần mức gốc, 0 là không tăng
     BOOST = {"balanced": (45, 0), "perf": (90, 0)}       # cấu hình sẵn: (xung nhân, xung bộ nhớ)
 
     def _do(self, name, *args):
@@ -106,6 +107,7 @@ class Nvidia(Card):
     vendor, volatile = "nvidia", True
     CAP = {CORE: (-150, 150), MEM: (-500, 1000)}      # hẹp hơn nhiều so với mức driver cho phép
     POWER = 0.60, 1.10                   # so với mức điện gốc
+    MORE = 1.08
     BOOST = {"balanced": (45, 200), "perf": (90, 500)}
 
     def __init__(self):
@@ -244,13 +246,14 @@ class Amd(Card):
         self._do("ADL2_Main_Control_Create", self.alloc, c_int(1), byref(self.ctx))
         n = c_int()
         self._do("ADL2_Adapter_NumberOfAdapters_Get", self.ctx, byref(n))
-        found = []
+        found, self.all = [], []
         if 0 < n.value <= 250:
             table = (ADAPTER * n.value)()
             self._do("ADL2_Adapter_AdapterInfo_Get", self.ctx, table, c_int(ctypes.sizeof(table)))
             for a in table:
                 if a.vendor in (1002, 0x1002) and a.present:
                     self.i = c_int(a.index)
+                    self.all.append((a.index, a.name.decode("mbcs" if os.name == "nt" else "utf-8", "replace")))
                     found.append((_try(self._ranges) is not None, -len(found), a.index, a.name.decode("mbcs" if os.name == "nt" else "utf-8", "replace")))
         if not found:
             raise GpuError(3)
@@ -335,6 +338,45 @@ class Amd(Card):
             s.table[k] = CHANGE(ranges[k].stock + v, 1, 0)
         if want:
             self._do("ADL2_Overdrive8_Setting_Set", self.ctx, self.i, byref(s), byref(back))
+
+
+class ADLTEMP(ctypes.Structure):         # ADLTemperature
+    _fields_ = [("size", c_int), ("value", c_int)]
+
+
+class CpuHeat(Amd):
+    """Nhiệt độ CPU mà driver đồ hoạ AMD có sẵn trong máy tự báo. Không có đồ hoạ AMD thì lỗi OSError hoặc GpuError."""
+
+    def __init__(self, cpu):
+        super().__init__()
+        name = cpu.upper()
+        # Các chip này có CPU và GPU chung một miếng silicon; bản HX, AI Max và bản không ghi Radeon thì hai phần tách rời
+        self.one_die = "RADEON" in name and "HX" not in name and "MAX" not in name
+
+    def read(self):
+        """→ [°C, "cpu" hoặc "gpu"], None nếu không có. "gpu": số đo của phần đồ hoạ trên cùng con chip"""
+        def good(t):
+            return t is not None and 5 < t < 115
+        for index, name in self.all:
+            self.i, name = c_int(index), name.strip()
+            get = _try(self._sensors) or (lambda *ids: None)
+            if good(get(32)):
+                return [get(32), "cpu"]
+            if self.one_die and (name.endswith("Graphics") or name.endswith("M") and "RX" not in name):      # RX ...M là card rời
+                for t in (get(8), _try(self._odn), _try(self._od5)):
+                    if good(t):
+                        return [round(t), "gpu"]
+        return None
+
+    def _odn(self):                      # driver cũ
+        v = c_int()
+        self._do("ADL2_OverdriveN_Temperature_Get", self.ctx, self.i, c_int(1), byref(v))
+        return v.value / 1000
+
+    def _od5(self):
+        t = ADLTEMP(ctypes.sizeof(ADLTEMP), 0)
+        self._do("ADL2_Overdrive5_Temperature_Get", self.ctx, self.i, c_int(0), byref(t))
+        return t.value / 1000
 
 
 # ================================================================ Intel

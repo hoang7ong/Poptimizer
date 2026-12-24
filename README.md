@@ -13,13 +13,15 @@ Keeps Windows responsive when background apps hog the CPU.
 - **Charts:** CPU, RAM, smoothness and every CPU thread.
 - **Memory:** what fills your RAM, in plain words, and ways to free it.
 - **This PC:** reads the hardware and points out RAM or a screen running below its rated speed.
-- **GPU profiles (NVIDIA, AMD RX 5000 and newer, Intel Arc cards):** Default, Quiet, Balanced, Performance, or your own. Every overclock goes through a stress test, and Default is restored if it fails, the GPU gets too hot or the driver stops.
+- **CPU profiles:** Performance for faster response, Cool and Power saving for less heat (for example 45 W or 35 W), or your own power and clock limits. Uses only the power settings built into Windows, so it cannot go above the limits set by the PC maker.
+- **GPU profiles (NVIDIA, AMD RX 5000 and newer, Intel Arc cards):** Default, Quiet, Balanced, Performance, or your own. Performance on NVIDIA also raises the power limit by up to 8%. Every overclock goes through a stress test that also measures the gain over Default, and Default is restored if it fails, the GPU gets too hot or the driver stops.
 - **Overlay:** FPS, 1% low, frame time, CPU, GPU, RAM and VRAM over the game, as numbers or graphs, in four themes. Nothing is injected into the game.
+- **Updates:** checks GitHub while the window is open, and installs only when you choose Update.
 - **Exit and keep optimizations:** closes Poptimizer completely and leaves the settings in place.
 
-| Overlay | GPU | Memory |
-| :---: | :---: | :---: |
-| [![Overlay](docs/overlay.png)](docs/overlay.png) | [![GPU](docs/gpu.png)](docs/gpu.png) | [![Memory](docs/memory.png)](docs/memory.png) |
+| CPU | Overlay | GPU | Memory |
+| :---: | :---: | :---: | :---: |
+| [![CPU](docs/cpu.png)](docs/cpu.png) | [![Overlay](docs/overlay.png)](docs/overlay.png) | [![GPU](docs/gpu.png)](docs/gpu.png) | [![Memory](docs/memory.png)](docs/memory.png) |
 
 <sub>Screenshots use sample data.</sub>
 

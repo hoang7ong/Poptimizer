@@ -8,6 +8,7 @@ import os
 import shutil
 import subprocess
 import sys
+import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LOG = os.path.join(ROOT, "build-log.txt")
@@ -60,6 +61,15 @@ def version_file():
     return path
 
 
+def app_version():
+    """Số bản nằm trong app, để updater.py so với bản mới nhất."""
+    path = os.path.join(ROOT, "build", "app-version.txt")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="ascii") as f:
+        f.write(VERSION)
+    return path
+
+
 def build_exe():
     say("[1/3] Cai thu vien (lan dau mat vai phut)...")
     if run([sys.executable, "-m", "pip", "install", "--disable-pip-version-check",
@@ -80,8 +90,10 @@ def build_exe():
             "--icon", os.path.join(ROOT, "src", "poptimizer.ico"),
             "--add-data", os.path.join(ROOT, "src", "ui.html") + os.pathsep + ".",
             "--add-data", os.path.join(ROOT, "src", "poptimizer.ico") + os.pathsep + ".",
+            "--add-data", app_version() + os.pathsep + ".",
+            "--hidden-import", "updater", "--collect-data", "certifi",
             "--collect-all", "webview", "--hidden-import", "engine", "--hidden-import", "winapi",
-            "--hidden-import", "hardware", "--hidden-import", "gpu", "--hidden-import", "cards", "--hidden-import", "overlay",
+            "--hidden-import", "hardware", "--hidden-import", "gpu", "--hidden-import", "cards", "--hidden-import", "cpu", "--hidden-import", "overlay",
             os.path.join("src", "Poptimizer.pyw")]) or not os.path.exists(EXE):
         raise Fail("Dong goi Poptimizer.exe that bai")
     return selftest()
@@ -100,6 +112,8 @@ def selftest():
             text = f.read().strip()
     if "ha=ok" in text and "SAI" not in text:
         say("      Thu tren Windows that: " + text)
+        if CI and "mang=ok" not in text:
+            say("      CANH BAO: app khong noi duoc GitHub nen se khong tu cap nhat duoc")
         return True
     say("[!] CANH BAO: Poptimizer.exe chua qua duoc buoc tu kiem tra:\n" + text)
     if CI:                        # bản phát hành thì phải chạy được, không cho qua
@@ -140,6 +154,34 @@ def build_setup():
         raise Fail("Inno Setup bao loi")
 
 
+def app_pids():
+    r = subprocess.run(["tasklist", "/FI", "IMAGENAME eq Poptimizer.exe", "/FO", "CSV", "/NH"],
+                       capture_output=True, text=True, errors="replace")
+    return {x.split('","')[1] for x in r.stdout.splitlines() if x.startswith('"Poptimizer.exe"')}
+
+
+def probe_update():
+    """GitHub Actions: cài thật, bảo app tự cập nhật bằng chính bộ cài này, xem nó có tự mở lại không."""
+    app = os.path.join(os.environ["LOCALAPPDATA"], "Programs", "Poptimizer")
+    exe = os.path.join(app, "Poptimizer.exe")
+    result = "SAI: khong cai duoc"
+    if run([SETUP, "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CURRENTUSER"], timeout=180) == 0 and os.path.exists(exe):
+        first = str(subprocess.Popen([exe, "--selftest-update", SETUP]).pid)
+        result, end, seen = "SAI: app khong tu mo lai", time.time() + 180, {}
+        while time.time() < end:
+            time.sleep(2)
+            now = app_pids()
+            # bản --quit mà bộ cài gọi cũng mang tên này nhưng chỉ sống chốc lát: phải thấy một bản mới chạy liền 10 giây
+            seen = {} if first in now else {p: seen.get(p, 0) + 1 for p in now}
+            if max(seen.values(), default=0) >= 5:
+                result = "ok"
+                break
+    if os.path.exists(os.path.join(app, "unins000.exe")):
+        run([os.path.join(app, "unins000.exe"), "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"], timeout=120)
+    run(["taskkill", "/F", "/IM", "Poptimizer.exe"])
+    say("      %sThu tu cap nhat: %s" % ("" if result == "ok" else "CANH BAO: ", result))
+
+
 def main():
     sys.stdout.reconfigure(errors="replace")      # cmd cũ không in được chữ có dấu
     spare = "--spare" in sys.argv
@@ -163,6 +205,8 @@ def main():
         if not os.path.exists(EXE):
             raise Fail("Khong tao duoc Poptimizer.exe")
         build_setup()
+        if CI:
+            probe_update()
     except Fail as e:
         print("\n----- cuoi build-log.txt -----\n" + tail().encode("ascii", "replace").decode())
         say("\n[X] %s" % e)

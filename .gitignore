@@ -1,6 +1,7 @@
 # Per-machine data
 config.json
 dang-doi.json
+nguon-cu.json
 *.log
 
 # Build output

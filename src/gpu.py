@@ -25,7 +25,8 @@ def stock_of(lim):
 
 
 def presets(lim, card):
-    """Cấu hình sẵn cho card này. Không cấu hình nào tăng điện: chỉ tăng xung ở cùng mức điện, nên nhiệt gần như không đổi."""
+    """Cấu hình sẵn cho card này. Chỉ "perf" tăng điện, và chỉ với card có MORE: card đã chạm trần điện thì tăng
+    xung không thôi gần như không nhanh hơn."""
     out, stock = [{"id": "stock", **stock_of(lim)}], stock_of(lim)
     if lim["power"]:
         quiet = card.quiet(lim["power"])
@@ -36,6 +37,8 @@ def presets(lim, card):
             p = {"id": name, **stock, "core": min(core, lim["core"][2])}
             if lim["mem"]:
                 p["mem"] = min(mem, lim["mem"][2])
+            if name == "perf" and lim["power"] and card.MORE:
+                p["power"] = max(lim["power"][3], min(lim["power"][2], int(lim["power"][3] * card.MORE)))
             out.append(p)
     return out
 
@@ -80,13 +83,14 @@ def guard(gpu, want, link, pause=time.sleep):
             gpu.put(want)
             for _ in range(5):           # có driver mất một lúc mới báo số mới
                 mine = now_set(gpu.limits())
-                if mine != stock or all(want.get(k) in (None, stock[k]) for k in stock):
+                dead = [k for k in stock if want.get(k) not in (None, stock[k]) and mine.get(k) == stock[k]]
+                if not dead:
                     break
                 pause(0.2)
         except GpuError:
             return REFUSED
-        if mine == stock and any(want.get(k) not in (None, stock[k]) for k in stock):
-            return REFUSED               # driver nhận lệnh nhưng không làm gì
+        if dead:
+            return REFUSED               # driver nhận lệnh nhưng có mục không đổi: đừng báo là đã bật
         link.tell("on")
         kept, silent, spent, over, step = False, 0.0, 0.0, 0.0, 0.2
         while True:

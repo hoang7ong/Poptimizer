@@ -13,14 +13,22 @@ import sys
 import threading
 import time
 
+import cards
+import cpu
 import gpu
 import hardware
 import overlay
+import updater
 from engine import GAMES, KINDS, MODES, Engine
 
 NAME = "Poptimizer"
 ON_CLOSE = ("ask", "hide", "exit")
 HERE = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
+try:
+    with open(os.path.join(HERE, "app-version.txt"), encoding="ascii") as _f:
+        VERSION = _f.read().strip()              # tools/build.py ghi vào khi đóng gói
+except OSError:
+    VERSION = ""                                 # chạy từ mã nguồn: không cập nhật
 HTML, ICON = os.path.join(HERE, "ui.html"), os.path.join(HERE, "poptimizer.ico")
 DATA = os.path.join(os.environ.get("LOCALAPPDATA") or HERE, NAME) if getattr(sys, "frozen", False) \
     else HERE                                # chạy từ mã nguồn: để ngay cạnh, xoá thư mục là sạch
@@ -31,11 +39,11 @@ GPU_EVENTS = ("on", "keep", "kept", "undo", "beat", "leave")      # tín hiệu 
 RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 # rules: app → mức · cores: app → các nhân được dùng · awake, block: danh sách app
 # power: cho chế độ Gaming, Idle đổi chế độ nguồn · profiles: cấu hình GPU người dùng đã lưu
-# gpu_left: cấu hình GPU còn bật sau khi người dùng chọn Thoát và giữ tối ưu · overlay: xem overlay.DEFAULT
+# gpu_left: cấu hình GPU còn bật sau khi người dùng chọn Thoát và giữ tối ưu · overlay: xem overlay.DEFAULT · cpu: xem cpu.DEFAULT
 # on_close: bấm X thì hỏi (ask), thu nhỏ (hide) hay thoát mà giữ tối ưu (exit)
 # gpu_on: cấu hình GPU đang bật. Mở app mà thấy còn chữ ở đây tức là lần trước máy treo hoặc tắt ngang
 DEFAULTS = {"mode": "auto", "power": True, "autotrim": False, "rules": {}, "cores": {}, "awake": [], "block": [], "profiles": [], 
-            "gpu_on": "", "gpu_left": {}, "overlay": dict(overlay.DEFAULT), "on_close": "ask", "lang": "en", "tray_tip": False}
+            "gpu_on": "", "gpu_left": {}, "overlay": dict(overlay.DEFAULT), "cpu": dict(cpu.DEFAULT), "on_close": "ask", "lang": "en", "tray_tip": False}
 TRAY = {     # mở, thoát, thoát mà giữ, câu báo lần đầu bấm X
     "en": ("Open Poptimizer", "Exit and restore settings", "Exit and keep optimizations", "Poptimizer is still running here. Right-click the icon to exit."),
     "vi": ("Mở Poptimizer", "Thoát và khôi phục thiết lập", "Thoát và giữ tối ưu", "Poptimizer vẫn đang chạy ở đây. Chuột phải vào biểu tượng để thoát."),
@@ -69,7 +77,7 @@ def load_config():
         cfg["on_close"] = "ask"
     if cfg["mode"] not in MODES:
         cfg["mode"] = "auto"
-    cfg["overlay"] = overlay.clean(cfg["overlay"])
+    cfg["overlay"], cfg["cpu"] = overlay.clean(cfg["overlay"]), cpu.clean(cfg["cpu"])
     left = cfg["gpu_left"]
     if type(left.get("id")) is not str or type(left.get("want")) is not dict or any(type(v) is not int for v in left["want"].values()):
         cfg["gpu_left"] = {}
@@ -165,6 +173,9 @@ class Api:
         self._window = self._tray = self._ask = None
         self._quitting = self._leaving = False
         self._overlay = None
+        self._up = updater.Updater(VERSION, DATA, log)
+        self._limiter = cpu.Limiter(win, DATA, log, self._engine.lock)
+        self._heat, self._heat_lock = None, threading.Lock()
         self._hw, self._hw_ready = None, threading.Event()
         self._gpu = self._job = None
         self._gpu_busy, self._gpu_next = threading.Lock(), 0.0
@@ -178,7 +189,8 @@ class Api:
     def _scan(self):
         try:
             self._hw = hardware.scan(self._log)
-            self._engine.split_cache = self._hw["cpu"]["split"]
+            self._engine.split_cache, self._limiter.laptop = self._hw["cpu"]["split"], self._hw["laptop"]
+            self._limiter.split, self._limiter.hungry = self._hw["cpu"]["split"], cpu.hungry(self._hw["cpu"]["name"])
         except Exception as e:                # noqa: BLE001
             self._log.warning("Không quét được phần cứng: %r", e)
         self._hw_ready.set()
@@ -217,6 +229,39 @@ class Api:
         with self._engine.lock:
             self._save()
         return done
+
+    # ---- CPU ----
+    def cpu_status(self):
+        try:
+            return dict(self._limiter.status(self._engine.total), heat=self._cpu_heat())
+        except Exception as e:                # noqa: BLE001
+            self._log.warning("Không đọc được CPU: %r", e)
+            return None
+
+    def _cpu_heat(self):
+        """→ [°C, nguồn], hoặc None. Chỉ hỏi khi trang CPU đang mở."""
+        with self._heat_lock:
+            if self._heat is None and self._hw:
+                try:
+                    self._heat = cards.CpuHeat(self._hw["cpu"]["name"])
+                except (OSError, gpu.GpuError):
+                    self._heat = False        # máy không có đồ hoạ AMD
+            try:
+                return self._heat.read() if self._heat else None
+            except gpu.GpuError:
+                return None
+
+    def cpu_set(self, which, values=None):
+        """which: xem cpu.IDS; values: các mức của "custom", xem cpu.RANGE"""
+        old = self._cfg["cpu"]
+        new = cpu.clean(dict(old, id=which, **{k: v for k, v in (values or {}).items() if k in cpu.RANGE}))
+        with self._engine.lock:
+            self._cfg["cpu"] = new
+            self._save()
+        if new["id"] != old["id"]:
+            self._engine.event("cpu", new["id"])
+        self._limiter.set(new)
+        return self.cpu_status()
 
     # ---- card đồ hoạ ----
     # Tên cấu hình: "stock", "quiet", "balanced", "perf", "custom", hoặc "u:" + tên người dùng đặt
@@ -464,6 +509,24 @@ class Api:
             self._log.warning("Không thêm được vào nhóm Performance Log Users, mã lỗi %s", code)
         return -1 if code is None else code
 
+    # ---- cập nhật ----
+    def check_update(self, force=False):
+        """Chỉ hỏi GitHub lúc cửa sổ đang mở trước mắt người dùng"""
+        form = self._window.native
+        if form.Visible and "Minimized" not in str(form.WindowState):
+            return self._up.check(force is True)
+        return self._up.state()
+
+    def get_update(self):
+        return self._up.state()
+
+    def start_update(self):
+        job = self._job
+        return self._up.state() if job and not job["kept"] else self._up.start()      # đang thử ép xung thì chưa cài
+
+    def cancel_update(self):
+        self._up.cancel()
+
     # ---- thoát hẳn mà giữ tối ưu ----
     def leave(self):
         self._soon(self._leave)
@@ -479,6 +542,7 @@ class Api:
         self._leaving = True
         self._overlay_sync()
         self._engine.leave()
+        self._limiter.leave()
         self._gpu_leave()
         self._exit()
 
@@ -804,6 +868,15 @@ def selftest(path):
             steps.append("gpu=%s:%s" % (card.vendor, json.dumps([card.limits(), card.live()]).replace(" ", "")))
         except Exception as e:                # noqa: BLE001 — máy không có card phù hợp cũng là bình thường
             steps.append("gpu=khong(%r)" % e)
+        try:
+            steps.append("cpu-do=%s" % cards.CpuHeat(hw["cpu"]["name"]).read())
+        except Exception as e:                # noqa: BLE001 — chỉ máy có đồ hoạ AMD mới đọc được
+            steps.append("cpu-do=khong(%r)" % e)
+        try:
+            with updater.open_url("https://github.com/robots.txt") as r:
+                steps.append("mang=%s" % ("ok" if r.status == 200 else r.status))
+        except OSError as e:
+            steps.append("mang=khong(%s)" % e)
         steps.append("nhom-fps=%d" % win.fps_group(win.my_sid()))
         ev = win.event("PoptimizerTest", True)
         other = win.event("PoptimizerTest", False)
@@ -835,6 +908,7 @@ def selftest(path):
             eng.tick(time.monotonic())
         steps.append("moi-lan-do=%.1fms" % ((time.process_time() - t) * 50))
         eng.release_all()
+        steps.append(cpu.trial(win, tempfile.mkdtemp(), make_log()))
         one = next(x for x in win.snapshot() if x.pid in pids)
         everything = (1 << min(win.cores, 64)) - 1
         was = win.apply(one.pid, one.create, None, False, 1)
@@ -884,6 +958,7 @@ def main():
     from winapi import Win
     if "--restore" in sys.argv:               # bộ gỡ cài đặt gọi: trả lại mọi thứ còn dang dở
         Engine(Win(), DATA, load_config(), log).recover()
+        cpu.Limiter(Win(), DATA, log).recover()
         return
     auto = "--autostart" in sys.argv
     lock = single_instance()
@@ -910,6 +985,10 @@ def main():
             except Exception as e:            # noqa: BLE001
                 log.warning("Cửa sổ thiếu một phần: %s", e)
         threading.Thread(target=api._listen, args=(lock,), daemon=True).start()
+        if "--selftest-update" in sys.argv:   # tools/build.py: thử cài đè rồi tự mở lại
+            probe = threading.Timer(5, lambda: api._up.install(sys.argv[-1]))
+            probe.daemon = True
+            probe.start()
         if auto and api._tray is not None:
             win.hide()
             nap = threading.Timer(20, api._sleep)
@@ -918,7 +997,9 @@ def main():
 
     win.events.shown += on_shown
     win.events.closing += api._closing
+    api._limiter.recover()                    # trước khi Engine đổi chế độ nguồn
     api._engine.start()
+    api._limiter.set(api._cfg["cpu"])
     api._overlay_sync()
     try:
         webview.start()
@@ -926,7 +1007,8 @@ def main():
         if not api._leaving:
             api._leaving = True
             api._overlay_sync()
-            api._gpu_stop()                   # trả card và mọi app về như cũ
+            api._gpu_stop()                   # trả card, CPU và mọi app về như cũ
+            api._limiter.stop()
             api._engine.close()
 
 

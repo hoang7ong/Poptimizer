@@ -18,13 +18,14 @@ button{font:inherit;color:inherit}
 .bar{display:flex;align-items:center;height:40px;flex:none}
 .bar .drag{flex:1;height:100%;display:flex;align-items:center;gap:12px;padding-left:16px;font-size:12px}
 .bar button{width:46px;height:32px;align-self:flex-start;border:0;background:none}.bar button .ic{font-size:10px}
-.bar button:hover{background:var(--ctl)}.bar .x:hover{background:#c42b1c}
+.bar #b-up{width:auto;height:26px;align-self:center;margin-right:8px;padding:0 12px;border-radius:4px;background:var(--accent);color:#000;font-size:12px;display:flex;align-items:center;gap:8px}.bar #b-up[hidden]{display:none}.bar #b-up .ic{font-size:12px}
+.bar button:hover{background:var(--ctl)}.bar .x:hover{background:#c42b1c}.bar #b-up:hover{background:var(--accent);opacity:.9}
 .shell{flex:1;min-height:0;display:flex}
 nav{width:80px;flex:none;display:flex;flex-direction:column;gap:4px;padding:0 6px 8px}
 nav button{position:relative;height:58px;border:0;border-radius:5px;background:none;color:var(--t2);font-size:12px;line-height:16px;
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px}
 nav button .ic{font-size:20px}nav button:last-child{margin-top:auto}
-nav button:hover{background:var(--ctl)}nav button[aria-current]{background:var(--ctl);color:var(--t1)}
+nav button:hover{background:var(--ctl)}nav button[aria-current]{background:var(--ctl);color:var(--accent)}
 nav button[aria-current]::before{content:"";position:absolute;left:0;top:50%;width:3px;height:24px;margin-top:-12px;border-radius:2px;background:var(--accent)}
 main{flex:1;min-width:0;display:flex;flex-direction:column;padding:16px 20px 20px;background:var(--layer);border:solid var(--edge);border-width:1px 0 0 1px;border-radius:8px 0 0 0}
 header{display:flex;align-items:center;gap:12px;min-height:48px;margin-bottom:12px;flex:none}
@@ -40,9 +41,10 @@ h1{margin:0;font:600 24px/32px "Segoe UI Variable Display","Segoe UI",sans-serif
 .modes button:hover{background:var(--hover)}
 .modes [aria-checked=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}.modes [aria-checked=true] .ic{color:var(--accent)}
 .modes:has([aria-busy=true]) button:not([aria-busy=true]){opacity:.5}
+#c-custom .val{width:128px;flex:none;white-space:nowrap;text-align:right}
 .prof{grid-template-columns:repeat(4,1fr);margin-bottom:12px}
 .prof button{height:58px;display:grid;grid-template-columns:auto 1fr auto;gap:2px 8px;align-content:center;justify-content:stretch;text-align:left}.prof button:disabled{opacity:.45}
-.prof b{font-weight:400;overflow:hidden;text-overflow:ellipsis}.prof .on{font-size:12px;color:var(--accent)}
+.prof b{font-weight:400;overflow:hidden;text-overflow:ellipsis}.prof .on{font-size:12px;color:var(--accent)}.prof .wait{color:var(--t2)}
 .prof small{grid-column:1/4;font-size:12px;line-height:16px;color:var(--t2);overflow:hidden;text-overflow:ellipsis}
 #g-spec{align-self:center;margin-left:4px;font-size:12px;color:var(--t2)}
 #ov-view{display:block;width:100%;height:230px;border-radius:8px;background:linear-gradient(160deg,#4d5a5f,#2c3a45 45%,#5b5147);margin-bottom:8px}
@@ -93,7 +95,7 @@ h1{margin:0;font:600 24px/32px "Segoe UI Variable Display","Segoe UI",sans-serif
 .set .combo{width:160px;flex:none}
 .btn{height:32px;padding:0 14px;border-radius:4px;border:1px solid var(--edge);background:var(--ctl);background-clip:padding-box;white-space:nowrap;flex:none}
 .btn .ic{font-size:14px;margin-right:8px;vertical-align:-1px}
-.btn:hover{background-color:var(--hover)}.btn:active{background-color:var(--press);color:var(--t2)}.btn:disabled{color:var(--t4);background:var(--press)}
+.btn:hover{background-color:var(--hover)}.btn:active{background-color:var(--press);color:var(--t2)}.btn:disabled{color:var(--t4);background:var(--press)}.btn.go:disabled{color:var(--t4);background:var(--press);border-color:var(--edge)}
 .btn.go{background:var(--accent);border-color:transparent;color:#000}.btn.go:hover{opacity:.9}
 .scroll{flex:1;min-height:0;overflow-y:auto;margin-right:-14px;padding-right:14px}
 .mem{flex:none;padding:16px;margin-bottom:8px}
@@ -130,6 +132,7 @@ h2{margin:0 0 8px;font:600 14px/20px "Segoe UI Variable Text","Segoe UI",sans-se
 <body>
 <div class="bar">
   <div class="drag pywebview-drag-region"><svg width="16" height="16" viewBox="0 0 16 16"><rect width="16" height="16" rx="3.6" fill="#fff"/><g fill="#202020"><rect x="3" y="4" width="10" height="2" rx="1"/><rect x="3" y="7" width="7" height="2" rx="1"/><rect x="3" y="10" width="4" height="2" rx="1"/></g></svg>Poptimizer</div>
+  <button id="b-up" hidden><i class="ic">&#xE896;</i><span data-t="u_pill"></span></button>
   <button id="b-min" data-tt="minimize"><i class="ic">&#xE921;</i></button>
   <button class="x" id="b-x" data-tt="hide"><i class="ic">&#xE8BB;</i></button>
 </div>
@@ -137,6 +140,7 @@ h2{margin:0 0 8px;font:600 14px/20px "Segoe UI Variable Text","Segoe UI",sans-se
   <nav>
     <button data-p="apps"><i class="ic">&#xE71D;</i><span data-t="apps"></span></button>
     <button data-p="mem"><i class="ic">&#xE950;</i><span data-t="memory"></span></button>
+    <button data-p="cpu"><i class="ic">&#xE9D9;</i><span>CPU</span></button>
     <button data-p="gpu"><i class="ic">&#xEC4A;</i><span>GPU</span></button>
     <button data-p="ov"><i class="ic">&#xE7B3;</i><span>Overlay</span></button>
     <button data-p="log"><i class="ic">&#xE81C;</i><span data-t="log"></span></button>
@@ -181,6 +185,19 @@ h2{margin:0 0 8px;font:600 14px/20px "Segoe UI Variable Text","Segoe UI",sans-se
       </div>
     </div>
   </main>
+  <main id="p-cpu" hidden>
+    <header><div><h1>CPU</h1></div></header>
+    <div class="scroll">
+      <div class="card mem"><h2 id="c-name" style="margin:0 0 2px"></h2><p class="state"><i id="c-dot"></i><span id="c-state"></span></p><div class="keys" id="c-live"></div></div>
+      <h2 style="margin-top:4px" data-t="profiles"></h2>
+      <div class="modes prof" role="radiogroup" id="c-list" style="grid-template-columns:repeat(5,1fr)"></div>
+      <div id="c-custom" hidden>
+        <div class="set up" data-c="watt"><i class="ic">&#xE945;</i><div><span id="c1" data-t="g_power"></span><input type="range" step="5" aria-labelledby="c1"></div><span class="val"></span></div>
+        <div class="set up" data-c="mhz"><i class="ic">&#xEC4A;</i><div><span id="c2" data-t="c_max"></span><input type="range" step="100" aria-labelledby="c2"></div><span class="val"></span></div>
+      </div>
+      <p class="say" style="margin:12px 0 0;font-size:12px;line-height:18px" data-t="c_note"></p>
+    </div>
+  </main>
   <main id="p-gpu" hidden>
     <header><div><h1 data-t="tune"></h1></div></header>
     <div class="scroll">
@@ -222,6 +239,7 @@ h2{margin:0 0 8px;font:600 14px/20px "Segoe UI Variable Text","Segoe UI",sans-se
       <div class="set"><i class="ic">&#xE768;</i><div><span id="l-a" data-t="autostart"></span><small data-t="autostartS"></small></div><button class="sw" id="s-auto" role="switch" aria-labelledby="l-a"></button></div>
       <div class="set"><i class="ic">&#xE737;</i><div><span data-t="onClose"></span><small id="leaveS" hidden></small></div><button class="combo" id="s-close" style="width:240px"><span></span><i class="ic">&#xE70D;</i></button></div>
       <div class="set"><i class="ic">&#xE774;</i><div data-t="language"></div><button class="combo" id="s-lang"><span></span><i class="ic">&#xE70D;</i></button></div>
+      <div class="set" id="r-up" hidden><i class="ic">&#xE896;</i><div><span>Poptimizer</span><small id="u-s"></small></div><button class="btn" id="u-go"></button></div>
       <div class="card mem" style="margin:4px 0 0"><h2 data-t="thisPc"></h2><dl class="spec" id="spec"></dl><div id="tips"></div></div>
     </div>
   </main>
@@ -443,7 +461,51 @@ en:{settings:'Settings',apps:'Apps',minimize:'Minimize',hide:'Close',app:'App',r
   closeG:'GPU profile {0} stays on until the PC restarts, without temperature monitoring.',
   o_riskQ:'Show in esports games?',
   o_riskGo:'Turn on',
-  o_riskS:'The overlay is a separate window and injects nothing into the game. Anti-cheat software may still react to it. By turning this on, you accept responsibility for that risk.'},
+  o_riskS:'The overlay is a separate window and injects nothing into the game. Anti-cheat software may still react to it. By turning this on, you accept responsibility for that risk.',
+  pc_stock:'Default',
+  pc_stockS:'Manufacturer limits',
+  pc_cool:'Cool',
+  pc_coolS:'less heat',
+  pc_eco:'Power saving',
+  pc_ecoS:'lower FPS',
+  pc_custom:'Custom',
+  pc_customS:'Set your own limits',
+  c_draw:'Power',
+  c_clock:'Clock',
+  c_max:'Clock limit',
+  c_none:'No limit',
+  c_base:'Base {0} MHz',
+  c_noread:'Not available',
+  c_stock:'Running at manufacturer limits',
+  c_capped:'Clock limited to {0} MHz',
+  c_free:'Below the limit, not restricted',
+  c_note:'Uses Windows power settings, no driver. Power can briefly exceed the limit while it adjusts.',
+  cx_denied:'Windows did not allow changing the power settings',
+  cx_stuck:'This CPU cannot go that low',
+  e_cpu:'CPU profile: {0}',
+  pc_perf:'Performance',
+  pc_perfS:'Faster response',
+  g_wait2:'Not applied',
+  g_gain:'{0}% faster than Default in this test',
+  g_same:'No measurable gain over Default in this test',
+  cf_on:'Windows raises clocks sooner and keeps all cores awake',
+  cf_already:'The current power plan already runs at full speed',
+  cf_saver:'Paused while Windows uses Power saver',
+  cf_battery:'Applies when the PC is plugged in',
+  u_pill:'Update available',
+  u_title:'Update Poptimizer?',
+  u_text:'Version {0} is available. Poptimizer restarts after installing.',
+  u_gpu:'GPU profile {0} returns to Default.',
+  u_now:'Update',
+  u_down:'Downloading {0}%',
+  u_inst:'Installing',
+  u_fail:'The download failed. Check the connection and try again.',
+  u_stop:'The update was not installed',
+  u_ver:'Version {0}',
+  u_none:'Version {0}, up to date',
+  u_nonet:'Could not check for updates',
+  u_check:'Check for updates',
+  c_igpu:'Integrated graphics'},
 vi:{settings:'Cài đặt',apps:'Ứng dụng',minimize:'Thu nhỏ',hide:'Đóng',app:'Ứng dụng',rule:'Quy tắc',language:'Ngôn ngữ',autostart:'Khởi động cùng Windows',gaming:'Đang chơi: {0}',eased:'Đang giới hạn: {0}',
   auto:'Tự động',keep:'Giữ nguyên',idle:'Thấp nhất',low:'Thấp',high:'Cao',game:'Game',system:'Windows',
   isFull:'Toàn màn hình',closed:'Không chạy',empty:'Đang tải',none:'Không có kết quả',
@@ -658,7 +720,51 @@ vi:{settings:'Cài đặt',apps:'Ứng dụng',minimize:'Thu nhỏ',hide:'Đóng
   closeG:'Cấu hình GPU {0} vẫn bật đến khi khởi động lại máy, không còn giám sát nhiệt độ.',
   o_riskQ:'Hiện trong game esports?',
   o_riskGo:'Bật',
-  o_riskS:'Overlay là cửa sổ riêng, không inject vào game. Phần mềm anti-cheat vẫn có thể phản ứng với overlay. Khi bật, bạn tự chịu trách nhiệm về rủi ro này.'}};
+  o_riskS:'Overlay là cửa sổ riêng, không inject vào game. Phần mềm anti-cheat vẫn có thể phản ứng với overlay. Khi bật, bạn tự chịu trách nhiệm về rủi ro này.',
+  pc_stock:'Mặc định',
+  pc_stockS:'Giới hạn của nhà sản xuất',
+  pc_cool:'Mát',
+  pc_coolS:'ít toả nhiệt hơn',
+  pc_eco:'Tiết kiệm',
+  pc_ecoS:'FPS thấp hơn',
+  pc_custom:'Tuỳ chỉnh',
+  pc_customS:'Tự đặt giới hạn',
+  c_draw:'Công suất',
+  c_clock:'Xung',
+  c_max:'Giới hạn xung',
+  c_none:'Không giới hạn',
+  c_base:'Xung gốc {0} MHz',
+  c_noread:'Không đo được',
+  c_stock:'Đang chạy theo giới hạn của nhà sản xuất',
+  c_capped:'Đang giới hạn xung ở {0} MHz',
+  c_free:'Dưới mức giới hạn, không bị hạn chế',
+  c_note:'Dùng thiết lập nguồn của Windows, không cần driver. Công suất có thể vượt mức trong giây lát khi đang điều chỉnh.',
+  cx_denied:'Windows không cho đổi thiết lập nguồn',
+  cx_stuck:'CPU này không xuống được mức đó',
+  e_cpu:'Cấu hình CPU: {0}',
+  pc_perf:'Hiệu năng',
+  pc_perfS:'Phản hồi nhanh hơn',
+  g_wait2:'Chưa áp dụng',
+  g_gain:'Nhanh hơn Mặc định {0}% trong bài kiểm tra này',
+  g_same:'Không nhanh hơn Mặc định trong bài kiểm tra này',
+  cf_on:'Windows tăng xung sớm hơn và giữ các nhân luôn sẵn sàng',
+  cf_already:'Chế độ nguồn hiện tại vốn đã ở mức nhanh nhất',
+  cf_saver:'Tạm dừng khi Windows đang ở chế độ Tiết kiệm pin',
+  cf_battery:'Có tác dụng khi máy cắm điện',
+  u_pill:'Có bản mới',
+  u_title:'Cập nhật Poptimizer?',
+  u_text:'Đã có bản {0}. Poptimizer tự mở lại sau khi cài.',
+  u_gpu:'Cấu hình GPU {0} sẽ về Mặc định.',
+  u_now:'Cập nhật',
+  u_down:'Đang tải {0}%',
+  u_inst:'Đang cài đặt',
+  u_fail:'Tải không thành công. Kiểm tra mạng rồi thử lại.',
+  u_stop:'Bản cập nhật chưa được cài',
+  u_ver:'Phiên bản {0}',
+  u_none:'Phiên bản {0}, mới nhất',
+  u_nonet:'Không kiểm tra được bản mới',
+  u_check:'Kiểm tra bản mới',
+  c_igpu:'Đo ở đồ hoạ tích hợp'}};
 let L='en',ST=null,C={},ready=false,PAGE='apps';
 const t=(k,...a)=>TX[L][k].replace(/\{(\d)\}/g,(_,i)=>a[i]);
 const PY=async(f,...a)=>{try{return await window.pywebview.api[f](...a)}catch(e){console.warn(f,e);return null}};
@@ -835,8 +941,58 @@ function hardware(){
   $('tips').replaceChildren(...h.tips.map(([k,...a])=>{const e=make('div','tip');e.append(make('i','ic','\uE82F'),make('span','',t(k,...a)));return e}));
 }
 
+/* ---------------- cập nhật: Python chỉ hỏi GitHub lúc cửa sổ đang mở, 6 tiếng một lần ---------------- */
+let U=null;
+async function checkU(force){const s=await PY('check_update',!!force);if(s){U=s;drawU()}}
+function drawU(){
+  if(!U)return;const own=!U.current||U.current==='0.0.0';$('b-up').hidden=!U.version;$('r-up').hidden=own;
+  text($('u-s'),U.error?t(U.error):U.version?t('u_pill')+': '+U.version:t({none:'u_none',nonet:'u_nonet'}[U.status]||'u_ver',U.current));text($('u-go'),t(U.version?'u_now':'u_check'));
+}
+async function openU(){
+  if(gRun||!U||!U.version)return;const g=await PY('leave_info'),b=[make('p','',t('u_text',U.version))];if(g)b.push(make('p','',t('u_gpu',pname(g))));
+  ask(t('u_title'),b,t('u_now'),runU);
+}
+async function runU(){
+  U=await PY('start_update')||U;drawU();if(U.status!=='downloading'&&U.status!=='installing'){toast(t('failed'));return}
+  const p=make('p'),b=make('div','bar2'),i=make('i');b.append(i);const no=ask('Poptimizer '+U.version,[p,b],t('cancel'),()=>PY('cancel_update'),false),mine=veil;
+  while(U.status==='downloading'||U.status==='installing'){
+    const set=U.status==='installing';text(p,set?t('u_inst'):t('u_down',U.progress));i.style.width=(set?100:U.progress)+'%';no.disabled=set;
+    await new Promise(o=>setTimeout(o,400));U=await PY('get_update')||U;
+  }
+  if(veil===mine)closeAsk();drawU();if(U.error)toast(t(U.error));
+}
+$('b-up').onclick=openU;$('u-go').onclick=async()=>{if(U&&U.version)return openU();$('u-go').disabled=true;await checkU(true);$('u-go').disabled=false};
+
+/* ---------------- CPU ---------------- */
+let CP=null,cLast=0;
+const CK=['watt','mhz'],cRow=k=>document.querySelector('[data-c='+k+']'),cin=k=>cRow(k).querySelector('input');
+const cShow=k=>{const e=cin(k),v=+e.value;e.style.setProperty('--p',(v-e.min)*100/(e.max-e.min||1)+'%');
+  text(cRow(k).querySelector('.val'),v>=+e.max?t('c_none'):v+(k==='watt'?' W':' MHz'))};
+const cVal=k=>+cin(k).value>=+cin(k).max?0:+cin(k).value;
+CK.forEach(k=>{cin(k).oninput=()=>{cLast=Date.now();cShow(k)};cin(k).onchange=()=>{cLast=Date.now();cpuSet('custom')}});
+async function cpuSet(id){
+  const v=id==='custom'&&CP&&CP.cfg.id==='custom'?Object.fromEntries(CK.filter(k=>!cRow(k).hidden).map(k=>[k,cVal(k)])):null;
+  const c=await PY('cpu_set',id,v);cpuPage(c);if(!c)toast(t('failed'));
+}
+function cpuPage(c){
+  if(!c)return;CP=c;const id=c.cfg.id,bad=c.why,goal=p=>p[0]?p[0]+' W':p[1]+' MHz';
+  text($('c-name'),HW&&HW.cpu.name||'CPU');
+  text($('c-state'),bad?t('cx_'+bad):id==='stock'?t('c_stock'):c.fast?t('cf_'+c.fast):c.cap?t('c_capped',c.cap):t('c_free'));$('c-dot').style.background=bad?'#ff99a4':'var(--ok)';
+  const cells=[['c_draw',c.watt,' W',c.watt==null?t('c_noread'):''],['g_load',c.load,'%',''],['c_clock',c.mhz,' MHz',t('c_base',c.base)],
+    c.heat?['g_temp',c.heat[0],' °C',c.heat[1]==='gpu'?t('c_igpu'):'']:['c_max',c.cap,' MHz',c.cap?'':t('c_none')]];
+  $('c-live').replaceChildren(...cells.map(([k,v,u,n])=>{const d=make('div');d.append(make('span','',t(k)),make('b','',v==null?'--':v+u));if(n)d.append(make('small','',n));return d}));
+  const icon={stock:'\uE777',cool:'\uE9CA',eco:'\uE708',perf:'\uEC4A',custom:'\uE713'};
+  $('c-list').replaceChildren(...['stock','cool','eco','perf','custom'].map(k=>{const b=make('button');b.setAttribute('role','radio');b.setAttribute('aria-checked',k===id);
+    b.append(make('i','ic',icon[k]),make('b','',t('pc_'+k)));if(k===id)b.append(make('span','on',t('g_on')));
+    b.append(make('small','',k==='cool'||k==='eco'?goal(c.presets[k])+', '+t('pc_'+k+'S'):t('pc_'+k+'S')));b.onclick=()=>k!==id&&cpuSet(k);return b}));
+  $('c-custom').hidden=id!=='custom';cRow('watt').hidden=!c.metered;
+  if(Date.now()-cLast<3000)return;            // người dùng đang kéo thì đừng giật thanh kéo
+  const put=(k,lo,hi,v)=>{const e=cin(k);e.min=lo;e.max=hi;e.value=v||hi;cShow(k)};
+  put('watt',c.watts[0],c.watts[1]+5,c.cfg.watt);put('mhz',Math.ceil(c.floor/100)*100,c.top+100,c.cfg.mhz);
+}
+
 /* ---------------- card đồ hoạ ---------------- */
-const GK=['core','mem','power'],gin=k=>document.querySelector('[data-g='+k+'] input'),TEST_S=45,LONG_S=300,KEEP_S=15;
+const GK=['core','mem','power'],gin=k=>document.querySelector('[data-g='+k+'] input'),TEST_S=45,LONG_S=300,KEEP_S=15,BASE_S=8;        // BASE_S: đo tốc độ lúc mặc định trước khi ép, để biết ép xong nhanh hơn bao nhiêu
 let G=null,gKey='',gSel=null,gRun=false,REF=null;       // REF: kết quả đúng của bài stress test, lấy lúc card chạy mặc định
 const sign=v=>(v>0?'+':'')+v,pw=v=>G.limits.unit==='%'&&!G.stock.power?sign(v)+'%':v+(G.limits.unit==='%'?'%':' W');
 const pname=id=>id.startsWith('u:')?id.slice(2):t('pr_'+id);
@@ -868,7 +1024,7 @@ function gpuPage(g){
   const cu=g.active==='custom'?{id:'custom',...g.values}:{id:'custom'};
   $('g-list').replaceChildren(...[...g.items,cu].map(i=>{
     const b=make('button'),own=i.id.startsWith('u:'),sp=spec(i);b.setAttribute('role','radio');b.setAttribute('aria-checked',i.id===gSel);b.disabled=g.foreign&&i.id!=='stock';
-    b.append(make('i','ic',own?'\uE77B':icon[i.id]),make('b','',pname(i.id)));if(i.id===g.active&&!g.trial&&!g.foreign)b.append(make('span','on',t('g_on')));
+    b.append(make('i','ic',own?'\uE77B':icon[i.id]),make('b','',pname(i.id)));if(i.id===g.active&&!g.trial&&!g.foreign)b.append(make('span','on',t('g_on')));else if(i.id===gSel&&!g.trial)b.append(make('span','on wait',t('g_wait2')));
     b.append(make('small','',i.bad?t('pr_bad'):own?sp||t('pr_stockS'):t('pr_'+i.id+'S')));
     b.onclick=()=>{gSel=i.id;gpuPage(G)};return b}));
   const cur=g.items.find(i=>i.id===gSel);text($('g-spec'),cur?spec(cur):'');
@@ -897,10 +1053,10 @@ for(int i=0;i<n;i++){a=fract(a*b.wxyz*13.7+b.zwxy+.1031);b=fract(b*7.31+a.yzwx*a
   const draw=(w,n)=>{gl.viewport(0,0,w,w);gl.uniform1i(un,n);gl.drawArrays(gl.TRIANGLES,0,3)};
   const answer=()=>{draw(128,300);const o=new Uint32Array(128*128);gl.readPixels(0,0,128,128,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(o.buffer));return o};
   let right=answer(),n=8,k=0;if(gl.isContextLost()||!right.some(v=>v))return null;
-  if(G&&G.active==='stock'&&!G.foreign)REF=right;else if(REF)right=REF;
-  return{drop,step(){                         // → false: card tính sai hoặc driver đã khởi động lại
+  if(G&&G.active==='stock'&&!G.foreign)REF=right;else if(REF)right=REF;let work=0,time=0;
+  return{drop,reset(){work=time=0},rate:()=>time?work/time:0,step(){                         // → false: card tính sai hoặc driver đã khởi động lại
     const t0=performance.now();draw(1024,n);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,one);
-    const ms=performance.now()-t0;n=Math.max(4,Math.min(3000,Math.round(n*Math.max(.5,Math.min(1.5,14/Math.max(1,ms))))));
+    const ms=performance.now()-t0;work+=n;time+=ms;n=Math.max(4,Math.min(3000,Math.round(n*Math.max(.5,Math.min(1.5,14/Math.max(1,ms))))));
     if(gl.isContextLost())return false;if(++k%15)return true;const a=answer();return!gl.isContextLost()&&a.every((v,i)=>v===right[i])}};
 }
 // Chạy fn mỗi khung hình trong secs giây; mỗi giây báo app là giao diện còn sống. fn trả khác undefined thì dừng.
@@ -909,25 +1065,30 @@ const frames=(secs,fn,lost)=>new Promise(done=>{
   const go=()=>{const n=performance.now();s+=Math.min(.25,(n-t0)/1000);t0=n;if(Math.floor(s)!==last){last=Math.floor(s);PY('gpu_beat')}
     const r=s>3&&G&&(lost?lost():!G.trial)?'gone':fn(s);if(r!==undefined)done(r);else if(s>=secs)done('end');else requestAnimationFrame(go)};
   requestAnimationFrame(go)});
-async function gpuStress(name,gpu,secs,lost){       // → 'end' đạt · 'bad' có lỗi · 'stop' người dùng huỷ · 'gone' card đã tự về mặc định
+async function gpuStress(name,gpu,secs,lost,stay){       // → 'end' đạt · 'bad' có lỗi · 'stop' người dùng huỷ · 'gone' card đã tự về mặc định
   let stop=false;const p=make('p'),q=make('p'),b=make('div','bar2'),i=make('i');b.append(i);ask(t('g_testQ',name),[p,q,b],t('cancel'),()=>{stop=true},false);
   const clock=x=>Math.floor(x/60)+':'+String(x%60).padStart(2,'0');
-  const r=await frames(secs,s=>{if(stop)return'stop';text(p,t('g_testS',clock(Math.ceil(secs-s))));text(q,G&&G.live&&G.live.temp!=null?t('g_testT',G.live.temp):'');i.style.width=s*100/secs+'%';if(!gpu.step())return'bad'},lost);
-  gpu.drop();closeAsk();return r;
+  const r=await frames(secs,s=>{if(stop)return'stop';text(p,t('g_testS',clock(Math.ceil(secs-s))));text(q,G&&G.live&&G.live.temp!=null?t('g_testT',G.live.temp):'');i.style.width=s*100/secs+'%';if(secs-s>5)gpu.reset();if(!gpu.step())return'bad'},lost);
+  if(!stay)gpu.drop();closeAsk();return r;
 }
-async function gpuTry(id,gpu){
-  const name=pname(id);
-  if(gpu){const r=await gpuStress(name,gpu,TEST_S);if(r!=='end'){await PY('gpu_undo',r==='bad');return r}}
-  let got=null;const p=make('p');ask(gpu?t('g_keepQ'):t('g_skipQ',name),[p],t('g_keep'),()=>got='keep',t('g_undo'),()=>got='stop');
+async function gpuTry(id,gpu,base){
+  const name=pname(id);let gain=null;
+  if(gpu){const r=await gpuStress(name,gpu,TEST_S);if(r!=='end'){await PY('gpu_undo',r==='bad');return r}gain=base?(gpu.rate()/base-1)*100:null}
+  let got=null;const p=make('p'),ps=gain===null?[p]:[make('p','',gain>=1?t('g_gain',gain.toFixed(1)):t('g_same')),p];ask(gpu?t('g_keepQ'):t('g_skipQ',name),ps,t('g_keep'),()=>got='keep',t('g_undo'),()=>got='stop');
   const r=await frames(KEEP_S,s=>{const left=Math.ceil(KEEP_S-s);text(p,gpu?t('g_keepS',name,left):t('g_skipS',left));return got||undefined});closeAsk();
   if(r==='keep'&&await PY('gpu_keep'))return'keep';await PY('gpu_undo',false);return r==='gone'?r:'stop';
 }
 $('g-go').onclick=async()=>{
   if(gRun)return;gRun=true;$('g-go').disabled=true;const id=gSel,vals=id==='custom'?gVals():null,it=G.items.find(i=>i.id===id);
   const up=vals?GK.some(k=>vals[k]!=null&&vals[k]>G.stock[k]):it&&it.test,gpu=up?stress():null;
+  let base=0;
+  if(gpu&&G.active==='stock'&&!G.foreign){    // card đang mặc định mà đã sai thì không ép
+    const b=await gpuStress(pname('stock'),gpu,BASE_S,()=>false,true);base=gpu.rate();
+    if(b!=='end'){gpu.drop();gRun=false;gKey='';if(b==='bad')ask(t('g_badQ'),[make('p','',t('g_badStock'))],t('ok'));refresh();return}
+  }
   if(id!=='stock')toast(t('g_wait'));
   const r=await PY('gpu_apply',id,vals);let end=r;
-  if(r==='test'){G=null;end=await gpuTry(id,gpu)}else gpu&&gpu.drop();
+  if(r==='test'){G=null;end=await gpuTry(id,gpu,base)}else gpu&&gpu.drop();
   gRun=false;gKey='';
   if(end==='ok'||end==='keep')toast(id==='stock'?t('g_reset'):t('g_kept',pname(id)));else if(end==='stop')toast(t('g_reset'));
   else if(end==='bad')ask(t('g_badQ'),[make('p','',t('g_badS'))],t('ok'));else if(end==='gone')ask(t('g_badQ'),[make('p','',t('g_endS'))],t('ok'));else toast(t('g_fail'));
@@ -997,7 +1158,7 @@ function events(l){
   if(!l)return;const key=L+JSON.stringify(l);if(key===evKey)return;evKey=key;
   if(!l.length){$('events').replaceChildren(make('p','ev',''));$('events').firstChild.append(make('span','',''),make('span','',t('noEvents')));$('events').firstChild.style.margin=0;return}
   $('events').replaceChildren(...l.map(([at,code,n,times])=>{const r=make('div','ev'),d=new Date(at*1000);
-    r.append(make('time','',d.toLocaleTimeString('en-GB')),make('span','',t('e_'+code+(code==='trimmed'&&!n?'_all':''),n&&code.startsWith('gpu_')?pname(n):nice(n))+(times>1?' ('+times+')':'')));return r}));
+    r.append(make('time','',d.toLocaleTimeString('en-GB')),make('span','',t('e_'+code+(code==='trimmed'&&!n?'_all':''),code==='cpu'?t('pc_'+n):n&&code.startsWith('gpu_')?pname(n):nice(n))+(times>1?' ('+times+')':'')));return r}));
 }
 
 // Đang nhìn: mỗi giây. Đang làm việc khác: 5 giây. Bị ẩn: dừng hẳn.
@@ -1007,7 +1168,7 @@ async function refresh(){
   try{
     const s=await PY('get_status',SEQ);
     if(s){H=(s.seq<SEQ?[]:H).concat(s.hist).slice(-600);SEQ=s.seq;ST=s;draw()}
-    if(PAGE==='mem')memory(await PY('get_memory'));if(PAGE==='log')events(await PY('get_events'));if(PAGE==='gpu')gpuPage(await PY('gpu_status'));
+    if(PAGE==='mem')memory(await PY('get_memory'));if(PAGE==='log')events(await PY('get_events'));if(PAGE==='cpu')cpuPage(await PY('cpu_status'));if(PAGE==='gpu')gpuPage(await PY('gpu_status'));
   }finally{busy=false}
   clearTimeout(timer);if(!document.hidden)timer=setTimeout(refresh,document.hasFocus()?1000:5000);
 }
@@ -1016,7 +1177,7 @@ function lang(){
   document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t,20));if(ready)hardware();
   document.querySelectorAll('[data-tt]').forEach(e=>e.title=t(e.dataset.tt));
   $('s-lang').querySelector('span').textContent={en:'English',vi:'Tiếng Việt'}[L];
-  text($('s-close').firstChild,t('c_'+(C.on_close||'ask')));$('find').placeholder=t('find');$('find').setAttribute('aria-label',t('find'));$('show').firstChild.textContent=t(all?'all':'mine');rows.forEach(r=>r.lastChild.title=t('more'));draw();
+  text($('s-close').firstChild,t('c_'+(C.on_close||'ask')));$('find').placeholder=t('find');$('find').setAttribute('aria-label',t('find'));$('show').firstChild.textContent=t(all?'all':'mine');rows.forEach(r=>r.lastChild.title=t('more'));drawU();draw();
 }
 let fitted=false;
 async function fit(){for(let i=0;i<4&&!fitted;i++){fitted=await PY('fit',innerWidth,innerHeight);if(fitted===null)return;if(!fitted)await new Promise(o=>setTimeout(o,250))}}
@@ -1028,10 +1189,10 @@ async function init(){
   sw('s-auto',()=>C.autostart,async v=>{C.autostart=await PY('set_autostart',v)});
   $('s-lang').onclick=()=>menu($('s-lang'),[['en','English'],['vi','Tiếng Việt']].map(([v,n])=>({n,on:v===L,go:()=>{L=v;PY('set_option','lang',v);lang()}})));
   $('s-close').onclick=()=>menu($('s-close'),['ask','hide','exit'].map(k=>({n:t('c_'+k),on:C.on_close===k,go:()=>{C.on_close=k;PY('set_option','on_close',k);lang()}})));
-  ready=true;lang();refresh();fit();HW=await PY('get_hardware');hardware();if(PAGE==='gpu')refresh();
+  ready=true;lang();refresh();fit();checkU();HW=await PY('get_hardware');hardware();if(PAGE==='gpu')refresh();
 }
 function page(p){
-  shut();PAGE=p;if(p==='gpu')gSel=null;if(p==='ov')PY('get_overlay').then(ov);['apps','mem','gpu','ov','log','set'].forEach(k=>$('p-'+k).hidden=k!==p);
+  shut();PAGE=p;if(p==='gpu')gSel=null;if(p==='ov')PY('get_overlay').then(ov);['apps','mem','cpu','gpu','ov','log','set'].forEach(k=>$('p-'+k).hidden=k!==p);
   document.querySelectorAll('nav [data-p]').forEach(b=>b.dataset.p===p?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   draw();refresh();
 }
@@ -1048,7 +1209,7 @@ async function askClose(){
   ask(t('closeQ'),[...body,l],t('c_hide'),()=>go('hide'),t('exit'),()=>go('exit'));
   const f=veil.querySelector('footer'),no=make('button','btn',t('cancel'));no.onclick=closeAsk;f.append(no);f.firstChild.focus({focusVisible:false});
 }
-addEventListener('focus',refresh);document.addEventListener('visibilitychange',()=>{refresh();if(ready&&!document.hidden)fit()});
+addEventListener('focus',()=>{refresh();if(ready)checkU()});document.addEventListener('visibilitychange',()=>{refresh();if(ready&&!document.hidden)fit()});
 lang();heads();page('apps');
 window.pywebview&&window.pywebview.api&&window.pywebview.api.get_config?init():addEventListener('pywebviewready',init,{once:true});
 </script>

@@ -44,8 +44,15 @@ Name: "autostart"; Description: "Start with Windows"
 
 [Run]
 Filename: "{app}\Poptimizer.exe"; Description: "Open Poptimizer"; Flags: nowait postinstall skipifsilent
+; App tu cap nhat (updater.py): cai im lang xong thi mo lai
+Filename: "{app}\Poptimizer.exe"; Flags: nowait runasoriginaluser; Check: IsSelfUpdate
 
 [Code]
+function IsSelfUpdate: Boolean;
+begin
+  Result := WizardSilent and (ExpandConstant('{param:relaunch|0}') = '1');
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 var R: Integer;
 begin
