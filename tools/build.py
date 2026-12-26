@@ -91,7 +91,7 @@ def build_exe():
             "--add-data", os.path.join(ROOT, "src", "ui.html") + os.pathsep + ".",
             "--add-data", os.path.join(ROOT, "src", "poptimizer.ico") + os.pathsep + ".",
             "--add-data", app_version() + os.pathsep + ".",
-            "--hidden-import", "updater", "--collect-data", "certifi",
+            "--hidden-import", "updater", "--hidden-import", "minitray", "--collect-data", "certifi",
             "--collect-all", "webview", "--hidden-import", "engine", "--hidden-import", "winapi",
             "--hidden-import", "hardware", "--hidden-import", "gpu", "--hidden-import", "cards", "--hidden-import", "cpu", "--hidden-import", "overlay",
             os.path.join("src", "Poptimizer.pyw")]) or not os.path.exists(EXE):
@@ -114,11 +114,25 @@ def selftest():
         say("      Thu tren Windows that: " + text)
         if CI and "mang=ok" not in text:
             say("      CANH BAO: app khong noi duoc GitHub nen se khong tu cap nhat duoc")
+        if CI:
+            probe_quiet()
         return True
     say("[!] CANH BAO: Poptimizer.exe chua qua duoc buoc tu kiem tra:\n" + text)
     if CI:                        # bản phát hành thì phải chạy được, không cho qua
         raise Fail("Poptimizer.exe khong qua buoc tu kiem tra")
     return False
+
+
+def probe_quiet():
+    """Chạy ẩn như lúc mở cùng Windows rồi mở cửa sổ lên: bên trong phải có giao diện, không phải khung xám."""
+    out = os.path.join(ROOT, "build", "quiet.txt")
+    code = run([EXE, "--selftest-quiet", out], timeout=150)
+    text = "khong co ket qua"
+    if os.path.exists(out):
+        with open(out, encoding="utf-8") as f:
+            text = f.read().strip()
+    bad = code or "SAI" in text or "mo-lai=ok" not in text
+    say("      %sMo tu khay (ma thoat %s): %s" % ("CANH BAO: " if bad else "", code, text))
 
 
 def find_iscc():

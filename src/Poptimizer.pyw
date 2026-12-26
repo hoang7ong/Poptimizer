@@ -17,6 +17,7 @@ import cards
 import cpu
 import gpu
 import hardware
+import minitray
 import overlay
 import updater
 from engine import GAMES, KINDS, MODES, Engine
@@ -40,10 +41,11 @@ RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 # rules: app → mức · cores: app → các nhân được dùng · awake, block: danh sách app
 # power: cho chế độ Gaming, Idle đổi chế độ nguồn · profiles: cấu hình GPU người dùng đã lưu
 # gpu_left: cấu hình GPU còn bật sau khi người dùng chọn Thoát và giữ tối ưu · overlay: xem overlay.DEFAULT · cpu: xem cpu.DEFAULT
+# boot: mở cùng Windows thì có hiện cửa sổ không, không thì nằm ở khay
 # on_close: bấm X thì hỏi (ask), thu nhỏ (hide) hay thoát mà giữ tối ưu (exit)
 # gpu_on: cấu hình GPU đang bật. Mở app mà thấy còn chữ ở đây tức là lần trước máy treo hoặc tắt ngang
 DEFAULTS = {"mode": "auto", "power": True, "autotrim": False, "rules": {}, "cores": {}, "awake": [], "block": [], "profiles": [], 
-            "gpu_on": "", "gpu_left": {}, "overlay": dict(overlay.DEFAULT), "cpu": dict(cpu.DEFAULT), "on_close": "ask", "lang": "en", "tray_tip": False}
+            "gpu_on": "", "gpu_left": {}, "overlay": dict(overlay.DEFAULT), "cpu": dict(cpu.DEFAULT), "on_close": "ask", "boot": False, "lang": "en", "tray_tip": False}
 TRAY = {     # mở, thoát, thoát mà giữ, câu báo lần đầu bấm X
     "en": ("Open Poptimizer", "Exit and restore settings", "Exit and keep optimizations", "Poptimizer is still running here. Right-click the icon to exit."),
     "vi": ("Mở Poptimizer", "Thoát và khôi phục thiết lập", "Thoát và giữ tối ưu", "Poptimizer vẫn đang chạy ở đây. Chuột phải vào biểu tượng để thoát."),
@@ -171,6 +173,8 @@ class Api:
         self._log, self._cfg = log, load_config()
         self._engine = Engine(win, DATA, self._cfg, log, me=(os.path.basename(sys.executable), "poptimizer.exe"))
         self._window = self._tray = self._ask = None
+        self._mini = None                     # biểu tượng lúc chạy ẩn, khi chưa có cửa sổ
+        self._drawn = threading.Event()
         self._quitting = self._leaving = False
         self._overlay = None
         self._up = updater.Updater(VERSION, DATA, log)
@@ -206,7 +210,7 @@ class Api:
     # ---- giao diện gọi ----
     def get_config(self):
         return {"lang": self._cfg["lang"], "power": self._cfg["power"], "autotrim": self._cfg["autotrim"],
-                "on_close": self._cfg["on_close"],
+                "on_close": self._cfg["on_close"], "boot": self._cfg["boot"],
                 "autostart": is_autostart(), "accent": windows_accent()}
 
     def get_status(self, since=0):
@@ -512,8 +516,8 @@ class Api:
     # ---- cập nhật ----
     def check_update(self, force=False):
         """Chỉ hỏi GitHub lúc cửa sổ đang mở trước mắt người dùng"""
-        form = self._window.native
-        if form.Visible and "Minimized" not in str(form.WindowState):
+        form = self._window.native if self._window is not None else None
+        if form is not None and form.Visible and "Minimized" not in str(form.WindowState):
             return self._up.check(force is True)
         return self._up.state()
 
@@ -552,7 +556,7 @@ class Api:
     def set_option(self, key, value):
         if key == "on_close" and value not in ON_CLOSE:
             return
-        if key in ("power", "autotrim", "lang", "on_close") and type(value) is type(DEFAULTS[key]):
+        if key in ("power", "autotrim", "lang", "on_close", "boot") and type(value) is type(DEFAULTS[key]):
             with self._engine.lock:
                 self._cfg[key] = value
                 self._save()
@@ -677,15 +681,48 @@ class Api:
             self._log.info("Giao diện không ngủ được: %s", e)
 
     def _show(self):
+        if self._window is None:              # đang chạy ẩn, chưa có cửa sổ: main() sẽ tạo
+            if self._mini is not None:
+                self._mini.finish("open")
+            return
+        form = self._window.native
+        asleep = form is not None and (not form.Visible or "Minimized" in str(form.WindowState))
+        if asleep:
+            self._drawn.clear()
         self._window.show()
         self._window.restore()
         try:
             self._on_ui(lambda: self._window.native.Activate())
         except Exception as e:                # noqa: BLE001
             self._log.warning("Không đưa được cửa sổ lên trước: %s", e)
+        if asleep:
+            threading.Thread(target=self._redraw, daemon=True).start()
+
+    def painted(self):
+        """Giao diện báo là vừa vẽ xong thật sự"""
+        self._drawn.set()
+
+    def _redraw(self, first=2):
+        """Hiện lại mà WebView2 vẫn chưa vẽ (cửa sổ xám) thì tắt bật phần giao diện cho nó vẽ lại"""
+        def again():
+            view = self._window.native.browser.webview
+            view.Visible = False
+            view.Visible = True
+        for n in range(3):
+            if self._drawn.wait(first if n == 0 else 2) or self._quitting or not self._window.native.Visible:
+                return
+            self._log.warning("Cửa sổ hiện mà chưa vẽ, vẽ lại")
+            try:
+                self._on_ui(again)
+            except Exception as e:            # noqa: BLE001
+                self._log.warning("Không vẽ lại được: %s", e)
 
     def _exit(self):
         self._quitting = True
+        if self._window is None:
+            if self._mini is not None:
+                self._mini.finish("exit")
+            return
         if self._tray is not None:
             tray, self._tray = self._tray, None
             try:
@@ -763,6 +800,59 @@ def knock(word):
             s.sendall(word)
     except (ImportError, AttributeError, OSError):
         pass
+
+
+def _look(form, save):
+    """→ số màu khác nhau thấy trên màn hình ở chỗ cửa sổ (cửa sổ xám trống chỉ có một, hai màu), -1 nếu không chụp được"""
+    try:
+        import clr
+        clr.AddReference("System.Drawing")
+        from System.Drawing import Bitmap, Graphics
+        b = form.Bounds
+        shot = Bitmap(b.Width, b.Height)
+        Graphics.FromImage(shot).CopyFromScreen(b.X, b.Y, 0, 0, shot.Size)
+        shot.Save(save)
+        return len({shot.GetPixel(x, y).ToArgb() for x in range(4, b.Width - 4, 4) for y in range(4, b.Height - 4, 4)})
+    except Exception:                         # noqa: BLE001
+        return -1
+
+
+def _probe_quiet(api, path):
+    """tools/build.py: chạy ẩn như lúc mở cùng Windows, mở cửa sổ lên rồi nhìn xem bên trong có gì không."""
+    guard = threading.Timer(90, lambda: os._exit(3))
+    guard.daemon = True
+    guard.start()
+    steps = []
+
+    def drawn(name):
+        form = api._window.native
+        ok = api._drawn.wait(15)
+        time.sleep(1.5)
+        n = _look(form, os.path.join(os.path.dirname(os.path.abspath(path)), "window-%s.png" % name))
+        steps.append("%s=%s(%d mau)" % (name, "ok" if ok and form.Visible and (n >= 8 or n < 0) else "SAI", n))
+    try:
+        for _ in range(60):
+            if api._mini is not None and api._mini.added:
+                break
+            time.sleep(0.25)
+        steps.append("khay=%s" % ("ok" if api._mini is not None and api._mini.added and api._window is None else "SAI"))
+        time.sleep(2)
+        api._show()
+        for _ in range(80):
+            if api._window is not None and api._window.native is not None and api._tray is not None:
+                break
+            time.sleep(0.25)
+        drawn("mo-tu-khay")
+        api.close()
+        time.sleep(4)
+        api._show()
+        drawn("mo-lai")
+    except BaseException:                     # noqa: BLE001
+        import traceback
+        steps.append("SAI\n" + traceback.format_exc())
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(" ".join(steps))
+    api._exit()
 
 
 def quit_running():
@@ -937,6 +1027,30 @@ def selftest(path):
         f.write(" ".join(steps))
 
 
+def open_window(api, html):
+    """Tạo cửa sổ rồi chạy tới khi nó đóng hẳn"""
+    import webview
+    win = api._window = webview.create_window(
+        NAME, html=html, js_api=api, width=WIN_W, height=WIN_H, resizable=False,
+        background_color="#202020", frameless=True, easy_drag=False)
+
+    def on_shown():
+        for step in (lambda: style_window(win), api._attach):
+            try:
+                step()
+            except Exception as e:            # noqa: BLE001
+                api._log.warning("Cửa sổ thiếu một phần: %s", e)
+        threading.Thread(target=api._redraw, args=(15,), daemon=True).start()
+        if "--selftest-update" in sys.argv:   # tools/build.py: thử cài đè rồi tự mở lại
+            probe = threading.Timer(5, lambda: api._up.install(sys.argv[-1]))
+            probe.daemon = True
+            probe.start()
+
+    win.events.shown += on_shown
+    win.events.closing += api._closing
+    webview.start()
+
+
 def main():
     for out in (sys.stdout, sys.stderr):
         if out is not None:
@@ -967,42 +1081,30 @@ def main():
             knock(b"w")
         return
     import ctypes
-    import webview
     ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("Long." + NAME)
     win32 = Win()
     win32.raise_self()
     api = Api(win32, log)
     with open(HTML, encoding="utf-8") as f:
         html = f.read()
-    win = api._window = webview.create_window(
-        NAME, html=html, js_api=api, width=WIN_W, height=WIN_H, resizable=False,
-        background_color="#202020", frameless=True, easy_drag=False, minimized=auto)
-
-    def on_shown():
-        for step in (lambda: style_window(win), api._attach):
-            try:
-                step()
-            except Exception as e:            # noqa: BLE001
-                log.warning("Cửa sổ thiếu một phần: %s", e)
-        threading.Thread(target=api._listen, args=(lock,), daemon=True).start()
-        if "--selftest-update" in sys.argv:   # tools/build.py: thử cài đè rồi tự mở lại
-            probe = threading.Timer(5, lambda: api._up.install(sys.argv[-1]))
-            probe.daemon = True
-            probe.start()
-        if auto and api._tray is not None:
-            win.hide()
-            nap = threading.Timer(20, api._sleep)
-            nap.daemon = True
-            nap.start()
-
-    win.events.shown += on_shown
-    win.events.closing += api._closing
     api._limiter.recover()                    # trước khi Engine đổi chế độ nguồn
     api._engine.start()
     api._limiter.set(api._cfg["cpu"])
     api._overlay_sync()
+    check = sys.argv[-1] if "--selftest-quiet" in sys.argv else None
+    if check or auto and not api._cfg["boot"]:
+        api._mini = minitray.MiniTray(NAME, ICON, lambda: list(zip(TRAY.get(api._cfg["lang"], TRAY["en"]),
+                                                                   (api._show, api._exit, api._leave))))
+    threading.Thread(target=api._listen, args=(lock,), daemon=True).start()
+    if check:
+        threading.Thread(target=_probe_quiet, args=(api, check), daemon=True).start()
     try:
-        webview.start()
+        answer = "open"
+        if api._mini is not None:
+            answer = api._mini.run()
+            api._mini = None
+        if answer != "exit":
+            open_window(api, html)
     finally:
         if not api._leaving:
             api._leaving = True

@@ -34,7 +34,7 @@ h1{margin:0;font:600 24px/32px "Segoe UI Variable Display","Segoe UI",sans-serif
 #sub{font-size:12px;line-height:16px;color:var(--t2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sw{flex:none;width:40px;height:20px;border-radius:10px;border:1px solid var(--strong);background:#00000019;padding:0;position:relative}
 .sw::after{content:"";position:absolute;left:3px;top:3px;width:12px;height:12px;border-radius:6px;background:var(--t2)}
-.sw[aria-checked=true]{background:var(--accent);border-color:var(--accent)}.sw[aria-checked=true]::after{left:23px;background:#000}
+.sw[aria-checked=true]{background:var(--accent);border-color:var(--accent)}.sw[aria-checked=true]::after{left:23px;background:#000}.sw:disabled{opacity:.4}
 .card{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--card);border-radius:8px}
 .modes{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:8px;flex:none}
 .modes button{display:flex;align-items:center;justify-content:center;gap:8px;height:40px;min-width:0;padding:0 12px;border:1px solid var(--edge);border-radius:6px;background:var(--card);white-space:nowrap}
@@ -237,6 +237,7 @@ h2{margin:0 0 8px;font:600 14px/20px "Segoe UI Variable Text","Segoe UI",sans-se
     <div class="scroll">
       <div class="set"><i class="ic">&#xE945;</i><div><span id="l-p" data-t="power"></span><small data-t="powerS"></small></div><button class="sw" id="s-power" role="switch" aria-labelledby="l-p"></button></div>
       <div class="set"><i class="ic">&#xE768;</i><div><span id="l-a" data-t="autostart"></span><small data-t="autostartS"></small></div><button class="sw" id="s-auto" role="switch" aria-labelledby="l-a"></button></div>
+      <div class="set"><i class="ic">&#xE78B;</i><div><span id="l-b" data-t="boot"></span><small data-t="bootS"></small></div><button class="sw" id="s-boot" role="switch" aria-labelledby="l-b"></button></div>
       <div class="set"><i class="ic">&#xE737;</i><div><span data-t="onClose"></span><small id="leaveS" hidden></small></div><button class="combo" id="s-close" style="width:240px"><span></span><i class="ic">&#xE70D;</i></button></div>
       <div class="set"><i class="ic">&#xE774;</i><div data-t="language"></div><button class="combo" id="s-lang"><span></span><i class="ic">&#xE70D;</i></button></div>
       <div class="set" id="r-up" hidden><i class="ic">&#xE896;</i><div><span>Poptimizer</span><small id="u-s"></small></div><button class="btn" id="u-go"></button></div>
@@ -321,7 +322,9 @@ en:{settings:'Settings',apps:'Apps',minimize:'Minimize',hide:'Close',app:'App',r
   n_svchost:'Windows services',
   power:'Change Windows power mode automatically',
   powerS:'High performance for Gaming, Power saver for Idle. Does not affect GPU profiles.',
-  autostartS:'Starts in the notification area',
+  autostartS:'Opens when you sign in',
+  boot:'Show window at startup',
+  bootS:'Off: starts in the notification area',
   thisPc:'This PC',
   h_cpu:'CPU',
   h_gpu:'Graphics',
@@ -580,7 +583,9 @@ vi:{settings:'Cài đặt',apps:'Ứng dụng',minimize:'Thu nhỏ',hide:'Đóng
   n_svchost:'Dịch vụ của Windows',
   power:'Tự động đổi chế độ nguồn Windows',
   powerS:'Hiệu năng cao khi Chơi game, Tiết kiệm điện khi Chờ. Không ảnh hưởng cấu hình GPU.',
-  autostartS:'Chạy ẩn ở khay hệ thống',
+  autostartS:'Mở khi bạn đăng nhập',
+  boot:'Hiện cửa sổ khi khởi động',
+  bootS:'Tắt: chạy ẩn ở khay hệ thống',
   thisPc:'Cấu hình máy',
   h_cpu:'CPU',
   h_gpu:'Card đồ hoạ',
@@ -1163,6 +1168,7 @@ function events(l){
 
 // Đang nhìn: mỗi giây. Đang làm việc khác: 5 giây. Bị ẩn: dừng hẳn.
 let timer=null,busy=false;
+const seen=()=>{if(!document.hidden)requestAnimationFrame(()=>requestAnimationFrame(()=>PY('painted')))};     // vẽ thật sự rồi mới báo, xem _redraw
 async function refresh(){
   clearTimeout(timer);if(!ready||busy)return;busy=true;
   try{
@@ -1186,10 +1192,12 @@ async function init(){
   C=await PY('get_config')||{};L=TX[C.lang]?C.lang:'en';if(C.accent)document.documentElement.style.setProperty('--accent',C.accent);
   sw('s-power',()=>C.power,async v=>{C.power=v;await PY('set_option','power',v)});
   sw('s-trim',()=>C.autotrim,async v=>{C.autotrim=v;await PY('set_option','autotrim',v)});
-  sw('s-auto',()=>C.autostart,async v=>{C.autostart=await PY('set_autostart',v)});
+  const lock=()=>$('s-boot').disabled=!C.autostart;
+  sw('s-auto',()=>C.autostart,async v=>{C.autostart=await PY('set_autostart',v);lock()});
+  sw('s-boot',()=>C.boot,async v=>{C.boot=v;await PY('set_option','boot',v)});lock();
   $('s-lang').onclick=()=>menu($('s-lang'),[['en','English'],['vi','Tiếng Việt']].map(([v,n])=>({n,on:v===L,go:()=>{L=v;PY('set_option','lang',v);lang()}})));
   $('s-close').onclick=()=>menu($('s-close'),['ask','hide','exit'].map(k=>({n:t('c_'+k),on:C.on_close===k,go:()=>{C.on_close=k;PY('set_option','on_close',k);lang()}})));
-  ready=true;lang();refresh();fit();checkU();HW=await PY('get_hardware');hardware();if(PAGE==='gpu')refresh();
+  ready=true;lang();seen();refresh();fit();checkU();HW=await PY('get_hardware');hardware();if(PAGE==='gpu')refresh();
 }
 function page(p){
   shut();PAGE=p;if(p==='gpu')gSel=null;if(p==='ov')PY('get_overlay').then(ov);['apps','mem','cpu','gpu','ov','log','set'].forEach(k=>$('p-'+k).hidden=k!==p);
@@ -1209,7 +1217,7 @@ async function askClose(){
   ask(t('closeQ'),[...body,l],t('c_hide'),()=>go('hide'),t('exit'),()=>go('exit'));
   const f=veil.querySelector('footer'),no=make('button','btn',t('cancel'));no.onclick=closeAsk;f.append(no);f.firstChild.focus({focusVisible:false});
 }
-addEventListener('focus',()=>{refresh();if(ready)checkU()});document.addEventListener('visibilitychange',()=>{refresh();if(ready&&!document.hidden)fit()});
+addEventListener('focus',()=>{refresh();if(ready){seen();checkU()}});document.addEventListener('visibilitychange',()=>{refresh();if(ready&&!document.hidden){seen();fit()}});
 lang();heads();page('apps');
 window.pywebview&&window.pywebview.api&&window.pywebview.api.get_config?init():addEventListener('pywebviewready',init,{once:true});
 </script>

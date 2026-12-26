@@ -16,6 +16,7 @@ Keeps Windows responsive when background apps hog the CPU.
 - **CPU profiles:** Performance for faster response, Cool and Power saving for less heat (for example 45 W or 35 W), or your own power and clock limits. Uses only the power settings built into Windows, so it cannot go above the limits set by the PC maker.
 - **GPU profiles (NVIDIA, AMD RX 5000 and newer, Intel Arc cards):** Default, Quiet, Balanced, Performance, or your own. Performance on NVIDIA also raises the power limit by up to 8%. Every overclock goes through a stress test that also measures the gain over Default, and Default is restored if it fails, the GPU gets too hot or the driver stops.
 - **Overlay:** FPS, 1% low, frame time, CPU, GPU, RAM and VRAM over the game, as numbers or graphs, in four themes. Nothing is injected into the game.
+- **Startup:** can start with Windows, either in the notification area or with the window open.
 - **Updates:** checks GitHub while the window is open, and installs only when you choose Update.
 - **Exit and keep optimizations:** closes Poptimizer completely and leaves the settings in place.
 

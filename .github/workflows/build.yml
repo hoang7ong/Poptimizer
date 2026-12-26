@@ -28,6 +28,7 @@ jobs:
           path: |
             build-log.txt
             build/overlay-*.png
+            build/window-*.png
           retention-days: 7
       - name: Publish release
         shell: bash
